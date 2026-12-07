@@ -6,6 +6,7 @@ import type { AppEnv } from '../http/context'
 import { qintoApiFor } from '../http/context'
 import { requireSignature } from '../http/middleware'
 import { readSignedBody } from '../http/validate'
+import { getDns } from '../qinto/dns'
 import { getSite } from '../qinto/sites'
 
 export const destination = new Hono<AppEnv>()
@@ -25,11 +26,16 @@ destination.put('/destination', requireSignature, async (c) => {
     return c.json({ error: 'no_site_selected' }, 409)
   }
 
-  const site = await getSite(await qintoApiFor(c), selection)
+  const api = await qintoApiFor(c)
+  const site = await getSite(api, selection)
   const usingDevelopmentUrl = target === 'development_url'
   const host = usingDevelopmentUrl ? site.developmentUrl : site.domain
   if (host === null) {
     return c.json({ error: 'no_qinto_url' }, 409)
+  }
+  // An unverified domain does not resolve, so printing it would hide the banner.
+  if (!usingDevelopmentUrl && !(await getDns(api, selection)).valid) {
+    return c.json({ error: 'dns_not_verified' }, 409)
   }
 
   await updateDestination(db, registrationId, { deliveryHost: host, usingDevelopmentUrl })

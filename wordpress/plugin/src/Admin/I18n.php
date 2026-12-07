@@ -78,6 +78,7 @@ final class I18n {
 			'err_bad_domain'          => __( 'Enter a domain like example.com.', 'blotout-consent' ),
 			'err_bad_emails'          => __( 'Enter between one and ten email addresses.', 'blotout-consent' ),
 			'err_no_qinto_url'        => __( 'This site has no Qinto URL.', 'blotout-consent' ),
+			'err_dns_not_verified'    => __( 'Your domain\'s DNS is not verified yet. Keep using the Qinto URL until it is.', 'blotout-consent' ),
 			'err_unreachable'         => __( 'Could not reach Blotout. Try again.', 'blotout-consent' ),
 			'err_forbidden'           => __( 'Qinto refused this. Check you approved this team when connecting.', 'blotout-consent' ),
 			'err_already_exists'      => __( 'A Qinto site for this domain already exists. Pick it from the list.', 'blotout-consent' ),

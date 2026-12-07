@@ -12,7 +12,8 @@ namespace Blotout\Consent\Compat;
 use Blotout\Consent\Options;
 
 /**
- * The Qinto app calls `wp_set_consent` itself; this only declares the plugin and its consent type.
+ * The Qinto `blotout-consent` app calls `wp_set_consent` itself (qinto-apps `src/core/platforms/wordpress`);
+ * this only declares the plugin and its consent type.
  */
 final class WpConsentApi {
 

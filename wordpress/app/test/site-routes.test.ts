@@ -247,7 +247,10 @@ describe('PUT /destination', () => {
 
   it('flips between the Qinto URL and the own domain without touching Qinto’s delivery mode', async () => {
     await select()
-    const stub = qinto({ [`GET ${SITE_PATH}`]: () => jsonResponse({ site: qintoSite() }) })
+    const stub = qinto({
+      [`GET ${SITE_PATH}`]: () => jsonResponse({ site: qintoSite() }),
+      [`GET ${SITE_PATH}/dns`]: () => jsonResponse({ records: [], valid: true, required: true, message: 'ok' })
+    })
 
     const toQinto = await signedJson(registration, '/destination', { method: 'PUT', body: { target: 'development_url' } })
     expect(toQinto.body).toEqual({ host: 'shop-abc.qinto.site', usingDevelopmentUrl: true })
@@ -264,6 +267,26 @@ describe('PUT /destination', () => {
     const { status, body } = await signedJson(registration, '/destination', { method: 'PUT', body: { target: 'development_url' } })
     expect(status).toBe(409)
     expect(body).toEqual({ error: 'no_qinto_url' })
+  })
+
+  it('keeps the Qinto URL until the domain’s DNS is verified', async () => {
+    await saveSelection(db, registration.id, {
+      ...REF,
+      siteName: 'Shop',
+      deliveryHost: 'shop-abc.qinto.site',
+      usingDevelopmentUrl: true,
+      appInstalledAt: new Date()
+    })
+    qinto({
+      [`GET ${SITE_PATH}`]: () => jsonResponse({ site: qintoSite() }),
+      [`GET ${SITE_PATH}/dns`]: () => jsonResponse({ records: [], valid: false, required: true, message: 'pending' })
+    })
+
+    const { status, body } = await signedJson(registration, '/destination', { method: 'PUT', body: { target: 'domain' } })
+
+    expect(status).toBe(409)
+    expect(body).toEqual({ error: 'dns_not_verified' })
+    expect((await findSelection(db, registration.id))?.deliveryHost).toBe('shop-abc.qinto.site')
   })
 })
 
