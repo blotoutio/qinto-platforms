@@ -51,6 +51,6 @@ export const findOauthState = async (db: Db, kek: string, state: string, now = D
 }
 
 /** Returns the query unrun, so the hourly sweep can batch it. */
-export const sweepOauthStates = (db: Db, now = Date.now()) => {
+export const sweepOauthStates = (db: Db, now: number) => {
   return db.delete(oauthStates).where(lt(oauthStates.createdAt, new Date(now - OAUTH_STATE_TTL_MS)))
 }

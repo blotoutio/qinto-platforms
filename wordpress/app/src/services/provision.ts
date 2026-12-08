@@ -57,8 +57,7 @@ export const provisionSite = async (db: Db, api: QintoApi, input: { registration
     domainId: ref.domainId,
     siteName: site.name,
     deliveryHost: delivery.host,
-    usingDevelopmentUrl: delivery.usingDevelopmentUrl,
-    appInstalledAt: new Date()
+    usingDevelopmentUrl: delivery.usingDevelopmentUrl
   })
 
   return { site, delivery, appAction: install.action }

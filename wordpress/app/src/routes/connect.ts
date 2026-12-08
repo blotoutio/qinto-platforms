@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { verifySiteOwnership } from '../common/site-verify'
 import { publicOrigin } from '../common/urls'
 import type { AppConfig } from '../config'
-import { putOauthState, sweepOauthStates } from '../db/queries/oauth-states'
+import { putOauthState } from '../db/queries/oauth-states'
 import { markVerified, readSiteSecret } from '../db/queries/registrations'
 import type { AppEnv } from '../http/context'
 import { requireSignatureUnverified } from '../http/middleware'
@@ -43,7 +43,6 @@ connect.post('/connect', requireSignatureUnverified, async (c) => {
     await markVerified(db, registration.id)
   }
 
-  await sweepOauthStates(db)
   const state = createState()
   await putOauthState(db, config.tokenKek, { state, registrationId: registration.id, codeVerifier: createPkceVerifier(), wpNonce })
 

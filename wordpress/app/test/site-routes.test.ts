@@ -241,8 +241,7 @@ describe('PUT /destination', () => {
       ...REF,
       siteName: 'Shop',
       deliveryHost: 'q.shop.example.com',
-      usingDevelopmentUrl: false,
-      appInstalledAt: new Date()
+      usingDevelopmentUrl: false
     })
 
   it('flips between the Qinto URL and the own domain without touching Qinto’s delivery mode', async () => {
@@ -274,8 +273,7 @@ describe('PUT /destination', () => {
       ...REF,
       siteName: 'Shop',
       deliveryHost: 'shop-abc.qinto.site',
-      usingDevelopmentUrl: true,
-      appInstalledAt: new Date()
+      usingDevelopmentUrl: true
     })
     qinto({
       [`GET ${SITE_PATH}`]: () => jsonResponse({ site: qintoSite() }),
@@ -296,8 +294,7 @@ describe('GET /status', () => {
       ...REF,
       siteName: 'Shop',
       deliveryHost: 'q.shop.example.com',
-      usingDevelopmentUrl: false,
-      appInstalledAt: new Date()
+      usingDevelopmentUrl: false
     })
     qinto({ [`GET ${SITE_PATH}`]: () => jsonResponse({ site: qintoSite() }) })
 
@@ -319,8 +316,7 @@ describe('GET /status', () => {
       ...REF,
       siteName: null,
       deliveryHost: 'h.example.com',
-      usingDevelopmentUrl: false,
-      appInstalledAt: new Date()
+      usingDevelopmentUrl: false
     })
     qinto({})
     expect((await signedJson(registration, '/status')).body).toMatchObject({ site: null, selection: { host: 'h.example.com' } })
@@ -332,8 +328,7 @@ describe('GET /status', () => {
       ...REF,
       siteName: null,
       deliveryHost: 'h.example.com',
-      usingDevelopmentUrl: false,
-      appInstalledAt: new Date()
+      usingDevelopmentUrl: false
     })
     expect((await signedJson(expired, '/status')).body).toMatchObject({ site: null })
 
@@ -343,8 +338,7 @@ describe('GET /status', () => {
       ...REF,
       siteName: null,
       deliveryHost: 'h.example.com',
-      usingDevelopmentUrl: false,
-      appInstalledAt: new Date()
+      usingDevelopmentUrl: false
     })
     restore?.()
     qinto({})
@@ -372,8 +366,7 @@ describe('a stored token that no longer decrypts', () => {
       ...REF,
       siteName: null,
       deliveryHost: 'h.example.com',
-      usingDevelopmentUrl: false,
-      appInstalledAt: new Date()
+      usingDevelopmentUrl: false
     })
     await corruptToken(registration.id)
 
@@ -421,8 +414,7 @@ describe('once a site is selected', () => {
       ...REF,
       siteName: null,
       deliveryHost: 'h.example.com',
-      usingDevelopmentUrl: false,
-      appInstalledAt: new Date()
+      usingDevelopmentUrl: false
     })
   })
 

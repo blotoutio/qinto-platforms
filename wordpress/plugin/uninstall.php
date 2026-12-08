@@ -21,4 +21,3 @@ if ( null !== $blotout_consent_options->registration() ) {
 
 delete_option( \Blotout\Consent\Options::SETTINGS );
 delete_option( \Blotout\Consent\Options::REGISTRATION );
-wp_clear_scheduled_hook( \Blotout\Consent\Broker\Heartbeat::CRON_HOOK );

@@ -3,7 +3,7 @@ import { hmacSha256Hex, sha256Hex, timingSafeEqual } from '../crypto/hmac'
 import type { Db } from '../db/client'
 import { consumeNonce } from '../db/queries/nonces'
 import type { Registration } from '../db/queries/registrations'
-import { findRegistration, readSiteSecret, touchRegistration } from '../db/queries/registrations'
+import { findRegistration, readSiteSecret } from '../db/queries/registrations'
 
 /** Allowed clock skew. A used nonce is kept this long past its timestamp. */
 export const SIGNATURE_WINDOW_MS = 5 * 60 * 1000
@@ -91,8 +91,6 @@ export const verifySignedRequest = async (
   if (!(await consumeNonce(db, { registrationId: registration.id, nonce: headers.nonce, expiresAt }))) {
     return { ok: false, reason: 'replay' }
   }
-
-  await touchRegistration(db, registration.id, now)
 
   return { ok: true, registration }
 }

@@ -208,7 +208,7 @@ final class SettingsPage {
 
 		$selection = $status['selection'] ?? null;
 		if ( ! is_array( $selection ) ) {
-			if ( '' !== (string) $this->options->all()['domain_id'] ) {
+			if ( null !== $this->options->qinto_host() ) {
 				$this->options->clear_site();
 			}
 
@@ -216,14 +216,7 @@ final class SettingsPage {
 		}
 
 		if ( Options::is_host( $selection['host'] ?? null ) ) {
-			$this->options->update(
-				array(
-					'qinto_host'    => $selection['host'],
-					'use_qinto_url' => empty( $selection['usingDevelopmentUrl'] ) ? 0 : 1,
-					'site_name'     => sanitize_text_field( (string) ( $selection['siteName'] ?? '' ) ),
-					'domain_id'     => (string) $selection['domainId'],
-				)
-			);
+			$this->options->update( array( 'qinto_host' => $selection['host'] ) );
 		}
 	}
 

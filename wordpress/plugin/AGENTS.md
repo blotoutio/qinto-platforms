@@ -17,7 +17,7 @@ example a tag plugin set to a Qinto URL) never causes a second load: whichever r
 ## The registration is dropped only when the broker says `unknown_registration`
 
 Any other `401` (`clock_skew`, a bad signature) keeps it. Disconnect keeps it too unless the broker
-confirms. `Broker/Heartbeat` checks in daily; the broker revokes an install silent for 60 days.
+confirms.
 
 ## Two outputs are pinned byte for byte
 

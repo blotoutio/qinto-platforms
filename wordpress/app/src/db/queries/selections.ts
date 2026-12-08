@@ -5,10 +5,10 @@ import { siteSelections } from '../schema'
 
 export type SiteSelection = typeof siteSelections.$inferSelect
 
-type SelectionInput = Omit<SiteSelection, 'registrationId' | 'selectedAt'>
+type SelectionInput = Omit<SiteSelection, 'registrationId'>
 
 export const saveSelection = async (db: Db, registrationId: string, input: SelectionInput): Promise<void> => {
-  const row = { ...input, registrationId, selectedAt: new Date() }
+  const row = { ...input, registrationId }
   await db
     .insert(siteSelections)
     .values(row)

@@ -50,10 +50,6 @@ It tells consent-aware plugins what to assume before a visitor answers the banne
 
 A new site loads the banner from a Qinto URL until the DNS records for your own domain are verified. Some browsers do not remember visitors' choices on that URL, so switch back to your domain once DNS is verified.
 
-= Why does the plugin contact Blotout every day? =
-
-Once you have connected, the plugin checks in with the Blotout broker once a day. The check-in carries no visitor data. It lets the broker cancel Qinto access for installs that have gone away: an install that has not checked in for 60 days is disconnected. It stops when you disconnect, deactivate or delete the plugin.
-
 = How do I disconnect? =
 
 Click "Disconnect" on the settings page. Deleting the plugin also disconnects it and removes everything it saved.

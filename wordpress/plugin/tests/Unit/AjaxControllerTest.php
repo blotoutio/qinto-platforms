@@ -19,7 +19,6 @@ final class AjaxControllerTest extends TestCase {
 		parent::setUp();
 		$this->registered();
 		Functions\when( 'check_ajax_referer' )->justReturn( true );
-		Functions\when( 'wp_clear_scheduled_hook' )->justReturn( 0 );
 		Functions\when( 'sanitize_email' )->alias(
 			static function ( $email ) {
 				return filter_var( trim( $email ), FILTER_VALIDATE_EMAIL ) ? trim( $email ) : '';
@@ -71,7 +70,6 @@ final class AjaxControllerTest extends TestCase {
 		$this->assertTrue( $sent['success'] );
 		$settings = ( new Options() )->all();
 		$this->assertSame( 'q.shop.example.com', $settings['qinto_host'] );
-		$this->assertSame( 'Shop', $settings['site_name'] );
 	}
 
 	public function test_select_site_never_deploys_a_never_deployed_site(): void {

@@ -73,7 +73,6 @@ export const seedConnection = async (db: Db, registrationId: string, options: Se
       refreshToken === null
         ? null
         : await encryptSecret(kek, refreshToken, secretAad('qinto_connections', registrationId, 'refresh_token_enc')),
-    scope: 'profile team:read domain:write feature:manage_domain_apps:write offline_access',
     revokedAt: options.revoked === true ? new Date() : null
   })
 }

@@ -30,16 +30,6 @@
 
   const errorMessage = (error) => strings[`err_${error.message}`] || `${strings.err_unknown} (${error.message})`
 
-  // crypto.randomUUID needs https; wp-admin may run on plain http.
-  const uuid = () => {
-    const bytes = crypto.getRandomValues(new Uint8Array(16))
-    bytes[6] = (bytes[6] & 0x0f) | 0x40
-    bytes[8] = (bytes[8] & 0x3f) | 0x80
-    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-
-    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-  }
-
   // ---------- small building blocks ----------
 
   // Creates an element. `text` sets its text, `onclick` adds a click handler, anything else is an
@@ -224,9 +214,9 @@
     const emails = el('input', { type: 'text', autocomplete: 'email' })
     const emailsField = field('blotout-dns-emails', strings.emailsLabel, emails, strings.emailsHelp)
     const result = el('div', { role: 'status' })
-    let submissionId = uuid()
+    let submissionId = crypto.randomUUID()
     emails.addEventListener('input', () => {
-      submissionId = uuid()
+      submissionId = crypto.randomUUID()
     })
 
     const send = button(strings.share, 'is-outline', async () => {
@@ -234,7 +224,7 @@
       try {
         await withSpinner(send, () => post('dns_share', { ...site, emails: emails.value, submissionId }))
         result.replaceChildren(alert('success', strings.shared))
-        submissionId = uuid()
+        submissionId = crypto.randomUUID()
       } catch (error) {
         if (error.message === 'bad_emails') {
           emailsField.showError(errorMessage(error))

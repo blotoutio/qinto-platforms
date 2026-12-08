@@ -139,7 +139,7 @@ $blotout_consent_show_settings = in_array( $screen, array( 'unreachable', 'clock
 						<div class="bo-detail">
 							<dt><?php esc_html_e( 'Qinto site', 'blotout-consent' ); ?></dt>
 							<dd>
-								<?php echo esc_html( (string) ( $status['selection']['siteName'] ?? $settings['site_name'] ) ); ?>
+								<?php echo esc_html( (string) ( $status['selection']['siteName'] ?? '' ) ); ?>
 							</dd>
 						</div>
 						<div class="bo-detail">
@@ -149,7 +149,7 @@ $blotout_consent_show_settings = in_array( $screen, array( 'unreachable', 'clock
 					</dl>
 					<?php if ( null !== $blotout_consent_site && ! empty( $blotout_consent_site['developmentUrl'] ) ) : ?>
 						<label class="bo-switch-card" for="blotout-use-qinto-url">
-							<input type="checkbox" role="switch" class="bo-switch" id="blotout-use-qinto-url" aria-describedby="blotout-use-qinto-url-help" <?php checked( ! empty( $settings['use_qinto_url'] ) ); ?> />
+							<input type="checkbox" role="switch" class="bo-switch" id="blotout-use-qinto-url" aria-describedby="blotout-use-qinto-url-help" <?php checked( ! empty( $status['selection']['usingDevelopmentUrl'] ) ); ?> />
 							<span class="bo-switch-text">
 								<span class="bo-strong"><?php esc_html_e( 'Use the Qinto URL while DNS is pending', 'blotout-consent' ); ?></span>
 								<span class="bo-muted bo-break">
@@ -157,7 +157,7 @@ $blotout_consent_show_settings = in_array( $screen, array( 'unreachable', 'clock
 									<code><?php echo esc_html( (string) $blotout_consent_site['developmentUrl'] ); ?></code>
 								</span>
 								<span class="bo-muted" id="blotout-use-qinto-url-help"><?php esc_html_e( 'Some browsers do not remember visitors\' choices on this URL, so the banner may ask again. Switch back once DNS is verified.', 'blotout-consent' ); ?></span>
-								<span class="bo-badge is-warning" id="blotout-qinto-url-badge"<?php echo empty( $settings['use_qinto_url'] ) ? ' hidden' : ''; ?>><?php esc_html_e( 'Using Qinto URL', 'blotout-consent' ); ?></span>
+								<span class="bo-badge is-warning" id="blotout-qinto-url-badge"<?php echo empty( $status['selection']['usingDevelopmentUrl'] ) ? ' hidden' : ''; ?>><?php esc_html_e( 'Using Qinto URL', 'blotout-consent' ); ?></span>
 							</span>
 						</label>
 					<?php endif; ?>

@@ -28,12 +28,9 @@ final class Options {
 	 */
 	public static function defaults(): array {
 		return array(
-			'qinto_host'    => '',
-			'use_qinto_url' => 0,
-			'site_name'     => '',
-			'domain_id'     => '',
-			'consent_mode'  => 1,
-			'consent_type'  => 'optin',
+			'qinto_host'   => '',
+			'consent_mode' => 1,
+			'consent_type' => 'optin',
 		);
 	}
 
@@ -120,13 +117,6 @@ final class Options {
 
 	/** Drops the picked site; the banner stops printing. */
 	public function clear_site(): void {
-		$this->update(
-			array(
-				'qinto_host'    => '',
-				'use_qinto_url' => 0,
-				'site_name'     => '',
-				'domain_id'     => '',
-			)
-		);
+		$this->update( array( 'qinto_host' => '' ) );
 	}
 }

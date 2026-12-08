@@ -121,15 +121,7 @@ final class AjaxController {
 		$response = $this->broker->write( 'POST', '/select-site', $ref );
 
 		if ( 200 === $response['status'] && Options::is_host( $response['body']['host'] ?? null ) ) {
-			$site = is_array( $response['body']['site'] ?? null ) ? $response['body']['site'] : array();
-			$this->options->update(
-				array(
-					'qinto_host'    => $response['body']['host'],
-					'use_qinto_url' => empty( $response['body']['usingDevelopmentUrl'] ) ? 0 : 1,
-					'site_name'     => sanitize_text_field( (string) ( $site['name'] ?? '' ) ),
-					'domain_id'     => $ref['domainId'],
-				)
-			);
+			$this->options->update( array( 'qinto_host' => $response['body']['host'] ) );
 		}
 		$this->relay( $response );
 	}
@@ -140,12 +132,7 @@ final class AjaxController {
 		$target   = 'development_url' === $this->text( 'target' ) ? 'development_url' : 'domain';
 		$response = $this->broker->write( 'PUT', '/destination', array( 'target' => $target ) );
 		if ( 200 === $response['status'] && Options::is_host( $response['body']['host'] ?? null ) ) {
-			$this->options->update(
-				array(
-					'qinto_host'    => $response['body']['host'],
-					'use_qinto_url' => 'development_url' === $target ? 1 : 0,
-				)
-			);
+			$this->options->update( array( 'qinto_host' => $response['body']['host'] ) );
 		}
 		$this->relay( $response );
 	}

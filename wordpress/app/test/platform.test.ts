@@ -1,16 +1,15 @@
 import { env } from 'cloudflare:workers'
-import { eq, inArray } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { OAUTH_STATE_TTL_MS, putOauthState } from '../src/db/queries/oauth-states'
 import { findRegistration, UNVERIFIED_TTL_MS } from '../src/db/queries/registrations'
-import { qintoConnections, registrations, usedNonces } from '../src/db/schema'
+import { qintoConnections, usedNonces } from '../src/db/schema'
 import app from '../src/index'
 import { QintoApiError, QintoContractError, qintoApi } from '../src/qinto/http'
 import { exchangeCode, QintoOauthError, refreshGrant } from '../src/qinto/oauth'
 import { sitesResponse } from '../src/qinto/schemas'
 import { connectionState } from '../src/services/connection-store'
-import { KEEP_ALIVE_AFTER_MS, keepGrantsAlive, reapSilent, SILENT_AFTER_MS, sweepExpired } from '../src/services/scheduled'
+import { sweepExpired } from '../src/services/scheduled'
 import { jsonResponse, rawColumn, resetDb, seedConnection, seedRegistration, stubFetch, testConfig, testDb } from './helpers'
 import { call, signedCall, signedHeaders, signedJson } from './routes'
 
@@ -61,7 +60,7 @@ describe('qinto token endpoint', () => {
     const grant = await refreshGrant(config, 'r')
 
     expect(grant.expiresAt.getTime()).toBeLessThanOrEqual(Date.now())
-    expect(grant).toMatchObject({ refreshToken: null, scope: '' })
+    expect(grant).toMatchObject({ refreshToken: null })
   })
 })
 
@@ -81,76 +80,7 @@ describe('scheduled work', () => {
     expect(await rawColumn('used_nonces', 'nonce', 'nonce', 'n1')).toBeNull()
   })
 
-  it('rotates idle grants and counts the dead ones', async () => {
-    const idle = await seedRegistration(db)
-    const dead = await seedRegistration(db)
-    const active = await seedRegistration(db)
-    const longAgo = new Date(Date.now() - KEEP_ALIVE_AFTER_MS - 1000)
-    await seedConnection(db, idle.id, { expiresAt: longAgo, refreshToken: 'qor_idle' })
-    await seedConnection(db, dead.id, { expiresAt: new Date(longAgo.getTime() - 1000), refreshToken: 'qor_dead' })
-    await seedConnection(db, active.id)
-    restore = stubFetch(async (request) => {
-      const body = await request.clone().text()
-
-      return body.includes('qor_dead')
-        ? jsonResponse({ error: 'invalid_grant' }, 400)
-        : jsonResponse({ access_token: 'qoa', expires_in: 3600 })
-    }).restore
-
-    expect(await keepGrantsAlive(db, config)).toEqual({ refreshed: 1, revoked: 1, skipped: 0 })
-    expect((await connectionState(db, dead.id)).state).toBe('revoked')
-  })
-
-  it('carries on past a grant it cannot refresh this hour', async () => {
-    const stuck = await seedRegistration(db)
-    const idle = await seedRegistration(db)
-    const longAgo = new Date(Date.now() - KEEP_ALIVE_AFTER_MS - 1000)
-    await seedConnection(db, stuck.id, { expiresAt: new Date(longAgo.getTime() - 1000), refreshToken: 'qor_stuck' })
-    await seedConnection(db, idle.id, { expiresAt: longAgo, refreshToken: 'qor_idle' })
-    await db
-      .update(qintoConnections)
-      .set({ refreshLeaseUntil: new Date(Date.now() + 60_000) })
-      .where(eq(qintoConnections.registrationId, stuck.id))
-    restore = stubFetch(() => jsonResponse({ access_token: 'qoa', expires_in: 3600 })).restore
-
-    expect(await keepGrantsAlive(db, config)).toEqual({ refreshed: 1, revoked: 0, skipped: 1 })
-    expect((await connectionState(db, stuck.id)).state).toBe('connected')
-  })
-
-  it('stops keeping a silent install alive, then revokes its grant and forgets it', async () => {
-    const now = Date.now()
-    const silent = await seedRegistration(db)
-    const neverConnected = await seedRegistration(db)
-    const quiet = await seedRegistration(db)
-    const longAgo = new Date(now - KEEP_ALIVE_AFTER_MS - 1000)
-    await seedConnection(db, silent.id, { expiresAt: longAgo, refreshToken: 'qor_silent' })
-    await seedConnection(db, quiet.id, { expiresAt: longAgo, refreshToken: 'qor_quiet' })
-    await db
-      .update(registrations)
-      .set({ lastSeenAt: new Date(now - SILENT_AFTER_MS - 1000) })
-      .where(inArray(registrations.id, [silent.id, neverConnected.id]))
-    const stub = stubFetch(() => jsonResponse({ access_token: 'qoa', expires_in: 3600 }))
-    restore = stub.restore
-
-    expect(await keepGrantsAlive(db, config, now)).toEqual({ refreshed: 1, revoked: 0, skipped: 0 })
-    expect(stub.bodies.join()).not.toContain('qor_silent')
-
-    expect(await reapSilent(db, config, now)).toBe(2)
-    const revoked = stub.bodies.slice(1).map((body) => new URLSearchParams(body).get('token'))
-    expect(revoked.sort()).toEqual(['qoa_access', 'qor_silent'])
-    expect(await findRegistration(db, silent.id)).toBeUndefined()
-    expect(await findRegistration(db, neverConnected.id)).toBeUndefined()
-    expect(await findRegistration(db, quiet.id)).toBeDefined()
-  })
-
-  it('takes a check-in as a sign of life', async () => {
-    const registration = await seedRegistration(db)
-
-    expect((await signedCall(registration, '/heartbeat', { method: 'POST' })).status).toBe(204)
-    expect(await rawColumn('registrations', 'last_seen_at', 'id', registration.id)).not.toBeNull()
-  })
-
-  it('runs both from the cron entry point', async () => {
+  it('runs the sweep from the cron entry point', async () => {
     const waits: Promise<unknown>[] = []
     const ctx = { waitUntil: (promise: Promise<unknown>) => waits.push(promise), passThroughOnException: () => undefined, props: {} }
 

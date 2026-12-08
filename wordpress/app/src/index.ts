@@ -1,8 +1,6 @@
 import { Hono } from 'hono'
 
-import type { AppConfig } from './config'
-import { ConfigError, readConfig } from './config'
-import type { Db } from './db/client'
+import { ConfigError } from './config'
 import { openDb } from './db/client'
 import type { AppEnv } from './http/context'
 import { withContext } from './http/middleware'
@@ -15,7 +13,6 @@ import { createSiteRoute } from './routes/create-site'
 import { destination } from './routes/destination'
 import { disconnect } from './routes/disconnect'
 import { dns } from './routes/dns'
-import { heartbeat } from './routes/heartbeat'
 import { register } from './routes/register'
 import { selectSite } from './routes/select-site'
 import { sites } from './routes/sites'
@@ -23,14 +20,14 @@ import { start } from './routes/start'
 import { status } from './routes/status'
 import { QintoGrantRevokedError, QintoNotConnectedError, QintoRefreshBusyError, QintoUnavailableError } from './services/connection-store'
 import { SiteNotDeployedError } from './services/provision'
-import { keepGrantsAlive, reapSilent, sweepExpired } from './services/scheduled'
+import { sweepExpired } from './services/scheduled'
 import { SiteLockedError } from './services/site-scope'
 
 const app = new Hono<AppEnv>()
 
 app.use('*', withContext)
 
-const routes = [register, connect, start, callback, sites, createSiteRoute, dns, selectSite, destination, status, disconnect, heartbeat]
+const routes = [register, connect, start, callback, sites, createSiteRoute, dns, selectSite, destination, status, disconnect]
 for (const route of routes) {
   app.route('/', route)
 }
@@ -97,18 +94,9 @@ app.onError((error, c) => {
   return c.json({ error: 'internal', ...(c.env.DEBUG_ERRORS === 'true' ? { debug: String(error) } : {}) }, 500)
 })
 
-/** Sweep expired rows, rotate idle grants, then forget installs that stopped checking in. */
-const runHourly = async (db: Db, config: AppConfig): Promise<void> => {
-  await sweepExpired(db)
-  await keepGrantsAlive(db, config)
-  await reapSilent(db, config)
-}
-
-/** Hourly. A missing secret fails the run loudly. */
+/** Hourly: sweeps expired rows. A grant left idle lapses at Qinto; the plugin keeps printing its host and offers "Connect again". */
 const scheduled: ExportedHandlerScheduledHandler<Env> = (_controller, env, ctx) => {
-  const db = openDb(env.DB)
-  const config = readConfig(env)
-  ctx.waitUntil(runHourly(db, config))
+  ctx.waitUntil(sweepExpired(openDb(env.DB)))
 }
 
 export default { fetch: app.fetch, scheduled } satisfies ExportedHandler<Env>

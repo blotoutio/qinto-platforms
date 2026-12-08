@@ -65,8 +65,7 @@ const findRow = async (db: Db, id: string): Promise<Row | undefined> => {
 const encryptGrant = async (config: AppConfig, id: string, grant: QintoGrant) => {
   const columns = {
     accessTokenEnc: await encryptSecret(config.tokenKek, grant.accessToken, accessAad(id)),
-    accessTokenExpiresAt: grant.expiresAt,
-    scope: grant.scope
+    accessTokenExpiresAt: grant.expiresAt
   }
   if (grant.refreshToken === null) {
     return columns
@@ -89,7 +88,6 @@ export const storeConnection = async (db: Db, config: AppConfig, input: StoreCon
     qintoUserEmail: identity.userEmail,
     refreshTokenEnc: null,
     ...(await encryptGrant(config, registrationId, grant)),
-    connectedAt: new Date(),
     revokedAt: null,
     refreshLeaseUntil: null
   }

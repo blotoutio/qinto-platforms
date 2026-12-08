@@ -15,8 +15,6 @@ CREATE TABLE `qinto_connections` (
 	`access_token_enc` text NOT NULL,
 	`access_token_expires_at` integer NOT NULL,
 	`refresh_token_enc` text,
-	`scope` text NOT NULL,
-	`connected_at` integer NOT NULL,
 	`revoked_at` integer,
 	`refresh_lease_until` integer,
 	FOREIGN KEY (`registration_id`) REFERENCES `registrations`(`id`) ON UPDATE no action ON DELETE cascade
@@ -28,8 +26,7 @@ CREATE TABLE `registrations` (
 	`shop_id` text NOT NULL,
 	`return_url` text NOT NULL,
 	`verified_at` integer,
-	`created_at` integer NOT NULL,
-	`last_seen_at` integer
+	`created_at` integer NOT NULL
 );
 --> statement-breakpoint
 CREATE INDEX `registrations_created_at` ON `registrations` (`created_at`);--> statement-breakpoint
@@ -40,8 +37,6 @@ CREATE TABLE `site_selections` (
 	`site_name` text,
 	`delivery_host` text NOT NULL,
 	`using_development_url` integer NOT NULL,
-	`app_installed_at` integer NOT NULL,
-	`selected_at` integer NOT NULL,
 	FOREIGN KEY (`registration_id`) REFERENCES `registrations`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint

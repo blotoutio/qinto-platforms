@@ -5,7 +5,6 @@ import { toBase64Url } from '../crypto/hmac'
 export type QintoGrant = {
   accessToken: string
   refreshToken: string | null
-  scope: string
   expiresAt: Date
 }
 
@@ -52,7 +51,6 @@ type TokenResponse = {
   access_token?: string
   refresh_token?: string
   expires_in?: number
-  scope?: string
   error?: string
   error_description?: string
 }
@@ -81,7 +79,6 @@ const requestToken = async (config: AppConfig, form: Record<string, string>): Pr
   return {
     accessToken: body.access_token,
     refreshToken: body.refresh_token ?? null,
-    scope: body.scope ?? '',
     // No `expires_in` means expired now, so it refreshes rather than being trusted.
     expiresAt: new Date(Date.now() + (body.expires_in ?? 0) * 1000)
   }

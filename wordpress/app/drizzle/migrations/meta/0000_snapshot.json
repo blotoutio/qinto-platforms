@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "cada4b51-a43c-49b5-aa92-f9c795cd82ca",
+  "id": "2a0ab1d0-e51a-4731-a23a-03bf9f2f3dc3",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "oauth_states": {
@@ -110,20 +110,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "scope": {
-          "name": "scope",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "connected_at": {
-          "name": "connected_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "revoked_at": {
           "name": "revoked_at",
           "type": "integer",
@@ -199,13 +185,6 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
-        },
-        "last_seen_at": {
-          "name": "last_seen_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -260,20 +239,6 @@
         },
         "using_development_url": {
           "name": "using_development_url",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "app_installed_at": {
-          "name": "app_installed_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "selected_at": {
-          "name": "selected_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,

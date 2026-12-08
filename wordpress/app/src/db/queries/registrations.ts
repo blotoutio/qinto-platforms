@@ -1,4 +1,4 @@
-import { and, eq, isNull, lt, or } from 'drizzle-orm'
+import { and, eq, isNull, lt } from 'drizzle-orm'
 
 import type { AppConfig } from '../../config'
 import { decryptSecret, encryptSecret, secretAad } from '../../crypto/secret'
@@ -7,9 +7,6 @@ import { registrations } from '../schema'
 
 /** An unverified registration that never started a login is swept after this long. */
 export const UNVERIFIED_TTL_MS = 24 * 60 * 60 * 1000
-
-/** `last_seen_at` is written at most this often. */
-export const SEEN_RESOLUTION_MS = 60 * 60 * 1000
 
 export type Registration = typeof registrations.$inferSelect
 
@@ -40,15 +37,6 @@ export const readSiteSecret = (config: AppConfig, registration: Registration): P
 
 export const markVerified = async (db: Db, id: string): Promise<void> => {
   await db.update(registrations).set({ verifiedAt: new Date() }).where(eq(registrations.id, id))
-}
-
-/** Dates the install's last signed call, so a plugin that went away can be told apart. */
-export const touchRegistration = async (db: Db, id: string, now: number): Promise<void> => {
-  const staleOrUnset = or(isNull(registrations.lastSeenAt), lt(registrations.lastSeenAt, new Date(now - SEEN_RESOLUTION_MS)))
-  await db
-    .update(registrations)
-    .set({ lastSeenAt: new Date(now) })
-    .where(and(eq(registrations.id, id), staleOrUnset))
 }
 
 /** Cascades to the install's grant, selection and any in-flight login. */

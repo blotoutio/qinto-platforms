@@ -16,7 +16,6 @@ The one Qinto OAuth client for every WordPress install. Owns D1 and every Qinto 
 | `PUT /destination` | signed | own domain or Qinto URL; only the printed host changes |
 | `GET /status` | signed | what the settings page shows |
 | `POST /disconnect` | signed | revoke the grant (refresh token), delete the install |
-| `POST /heartbeat` | signed | the plugin's daily check-in; dates `last_seen_at` |
 
 ## A signed call
 
@@ -71,10 +70,10 @@ Then mark it revoked and surface `qinto_grant_revoked`. Any other refresh failur
 another error code) keeps the grant, releases the lease and answers `503 qinto_unavailable`; Qinto
 hands back the same successor if the first attempt did rotate it.
 
-## Silent installs are forgotten
+## An idle grant lapses, the banner does not
 
-The hourly cron rotates idle grants, but not for an install whose last signed call is older than
-60 days. Those grants are revoked and the install deleted.
+Nothing keeps a grant alive: Qinto expires it 30 days after its last use. The storefront never calls
+the broker, so the plugin keeps printing its host and the settings page asks the admin to connect again.
 
 ## Migrations are additive
 

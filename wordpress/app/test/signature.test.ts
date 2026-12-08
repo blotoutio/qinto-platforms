@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { SEEN_RESOLUTION_MS } from '../src/db/queries/registrations'
 import { canonicalMessage, SIGNATURE_WINDOW_MS, verifySignedRequest } from '../src/services/signature'
 import type { SeededRegistration } from './helpers'
 import { rawColumn, resetDb, seedRegistration, testConfig, testDb } from './helpers'
@@ -126,28 +125,6 @@ describe('verifySignedRequest', () => {
     const signed = await signedHeaders({ ...registration, id: crypto.randomUUID() }, PATH, { method: 'POST', body: BODY })
 
     expect(await verify(signed)).toEqual({ ok: false, reason: 'unknown_registration' })
-  })
-
-  it('dates the last signed call, at most once an hour', async () => {
-    const lastSeen = () => rawColumn('registrations', 'last_seen_at', 'id', registration.id)
-    const at = async (now: number) => {
-      const signed = await signedHeaders(registration, PATH, {
-        method: 'POST',
-        body: BODY,
-        tamper: { timestamp: String(Math.floor(now / 1000)) }
-      })
-      const request = { headers: new Headers(signed.headers), method: 'POST', url: `${ORIGIN}${PATH}`, body: signed.body }
-      await verifySignedRequest(db, config, request, { allowUnverified: false, now })
-    }
-    const start = Date.now()
-
-    expect(await lastSeen()).toBeNull()
-    await at(start)
-    expect(await lastSeen()).toBe(start)
-    await at(start + 1000)
-    expect(await lastSeen()).toBe(start)
-    await at(start + SEEN_RESOLUTION_MS + 1000)
-    expect(await lastSeen()).toBe(start + SEEN_RESOLUTION_MS + 1000)
   })
 
   it('refuses an unverified registration unless the route allows it', async () => {

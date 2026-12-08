@@ -20,9 +20,7 @@ export const registrations = sqliteTable(
     shopId: text('shop_id').notNull(),
     returnUrl: text('return_url').notNull(),
     verifiedAt: timestampMs('verified_at'),
-    createdAt: timestampMs('created_at').notNull().$defaultFn(nowFn),
-    // The last signed call; the plugin sends one daily. Null until the first one.
-    lastSeenAt: timestampMs('last_seen_at')
+    createdAt: timestampMs('created_at').notNull().$defaultFn(nowFn)
   },
   (table) => [index('registrations_created_at').on(table.createdAt)]
 )
@@ -53,8 +51,6 @@ export const qintoConnections = sqliteTable('qinto_connections', {
   accessTokenEnc: text('access_token_enc').notNull(),
   accessTokenExpiresAt: timestampMs('access_token_expires_at').notNull(),
   refreshTokenEnc: text('refresh_token_enc'),
-  scope: text('scope').notNull(),
-  connectedAt: timestampMs('connected_at').notNull().$defaultFn(nowFn),
   revokedAt: timestampMs('revoked_at'),
   // Set while one request holds the right to refresh; see `services/connection-store.ts`.
   refreshLeaseUntil: timestampMs('refresh_lease_until')
@@ -69,9 +65,7 @@ export const siteSelections = sqliteTable('site_selections', {
   domainId: text('domain_id').notNull(),
   siteName: text('site_name'),
   deliveryHost: text('delivery_host').notNull(),
-  usingDevelopmentUrl: flag('using_development_url').notNull(),
-  appInstalledAt: timestampMs('app_installed_at').notNull(),
-  selectedAt: timestampMs('selected_at').notNull().$defaultFn(nowFn)
+  usingDevelopmentUrl: flag('using_development_url').notNull()
 })
 
 /**

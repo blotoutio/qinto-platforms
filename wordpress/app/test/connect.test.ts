@@ -244,8 +244,7 @@ describe('GET /oauth/callback', () => {
       domainId: 'd',
       siteName: null,
       deliveryHost: 'h.example.com',
-      usingDevelopmentUrl: false,
-      appInstalledAt: new Date()
+      usingDevelopmentUrl: false
     })
     await startLogin(registration)
     const stub = qintoAccepts()
@@ -269,8 +268,7 @@ describe('GET /oauth/callback', () => {
       domainId: 'd',
       siteName: null,
       deliveryHost: 'h.example.com',
-      usingDevelopmentUrl: false,
-      appInstalledAt: new Date()
+      usingDevelopmentUrl: false
     })
     await startLogin(registration)
     restore = qintoAccepts().restore

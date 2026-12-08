@@ -73,22 +73,29 @@ final class SettingsPageTest extends TestCase {
 
 		$options = new Options();
 		$this->assertSame( 'q.shop.example.com', $options->qinto_host() );
-		$this->assertSame( 1, $options->all()['use_qinto_url'] );
 		$this->assertSame( 'live', $this->page( 'screen', $status ) );
 	}
 
 	public function test_a_site_dropped_at_the_broker_is_dropped_here(): void {
 		$this->registered();
-		$this->store[ Options::SETTINGS ] = array(
-			'qinto_host' => 'q.shop.example.com',
-			'domain_id'  => 'd',
-		);
+		$this->store[ Options::SETTINGS ] = array( 'qinto_host' => 'q.shop.example.com' );
 		$this->respond( 200, array( 'connection' => array( 'state' => 'connected' ) ) );
 
 		$status = $this->page( 'status' );
 
 		$this->assertNull( ( new Options() )->qinto_host() );
 		$this->assertSame( 'wizard', $this->page( 'screen', $status ) );
+	}
+
+	public function test_a_lapsed_grant_keeps_the_banner_printing(): void {
+		$this->registered();
+		$this->store[ Options::SETTINGS ] = array( 'qinto_host' => 'q.shop.example.com' );
+		$this->respond( 200, array( 'connection' => array( 'state' => 'revoked' ) ) );
+
+		$status = $this->page( 'status' );
+
+		$this->assertSame( 'q.shop.example.com', ( new Options() )->qinto_host() );
+		$this->assertSame( 'revoked', $this->page( 'screen', $status ) );
 	}
 
 	public function test_screens_for_each_connection_state(): void {
