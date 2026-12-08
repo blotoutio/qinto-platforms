@@ -1,6 +1,6 @@
 # qinto-platforms
 
-One directory per platform (`shopline/`, `wordpress/`, `medusa/`). Each has its own `AGENTS.md`.
+One directory per platform (`shopline/`, `wordpress/`, `medusa/`); WordPress holds one folder per plugin (`wordpress/consent/`). Each has its own `AGENTS.md`.
 
 ## A platform app never deploys a Qinto site
 

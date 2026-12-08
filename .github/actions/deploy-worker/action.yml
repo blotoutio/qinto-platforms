@@ -5,6 +5,10 @@ inputs:
   app:
     description: 'Platform folder holding the pnpm workspace, e.g. shopline'
     required: true
+  dir:
+    description: 'Folder of the pnpm workspace when it is not the app name, e.g. wordpress/consent'
+    required: false
+    default: ''
   type:
     description: 'sandbox or production; selects app/wrangler.<type>.jsonc'
     required: true
@@ -30,35 +34,35 @@ runs:
     - name: Setup pnpm
       uses: pnpm/action-setup@v4
       with:
-        package_json_file: ${{ inputs.app }}/package.json
+        package_json_file: ${{ inputs.dir || inputs.app }}/package.json
 
     - name: Setup node
       uses: actions/setup-node@v6
       with:
         node-version: 24
         cache: pnpm
-        cache-dependency-path: ${{ inputs.app }}/pnpm-lock.yaml
+        cache-dependency-path: ${{ inputs.dir || inputs.app }}/pnpm-lock.yaml
 
     - name: Install dependencies
       shell: bash
-      working-directory: ${{ inputs.app }}
+      working-directory: ${{ inputs.dir || inputs.app }}
       run: pnpm install --frozen-lockfile
 
     # There are no PR checks for this folder, so they run before anything ships.
     - name: Check
       shell: bash
-      working-directory: ${{ inputs.app }}
+      working-directory: ${{ inputs.dir || inputs.app }}
       run: pnpm lint && pnpm typecheck && pnpm db:check && pnpm test
 
     - name: Build admin SPA
       shell: bash
-      working-directory: ${{ inputs.app }}
+      working-directory: ${{ inputs.dir || inputs.app }}
       run: pnpm --filter web build
 
     - name: Resolve config
       id: config
       shell: bash
-      working-directory: ${{ inputs.app }}/app
+      working-directory: ${{ inputs.dir || inputs.app }}/app
       env:
         TYPE: ${{ inputs.type }}
       run: |
@@ -94,7 +98,7 @@ runs:
         apiToken: ${{ inputs.cloudflare-api-token }}
         wranglerVersion: 4.130.0
         packageManager: pnpm
-        workingDirectory: ${{ inputs.app }}/app
+        workingDirectory: ${{ inputs.dir || inputs.app }}/app
         command: d1 migrations apply ${{ steps.config.outputs.db }} --remote --config ${{ steps.config.outputs.file }}
 
     - name: Wrangler deploy
@@ -104,7 +108,7 @@ runs:
         apiToken: ${{ inputs.cloudflare-api-token }}
         wranglerVersion: 4.130.0
         packageManager: pnpm
-        workingDirectory: ${{ inputs.app }}/app
+        workingDirectory: ${{ inputs.dir || inputs.app }}/app
         command: deploy --config ${{ steps.config.outputs.file }}
 
     - name: Tag
