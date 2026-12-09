@@ -14,6 +14,7 @@ on:
         options:
           - Select
           - shopline
+          - shopify
       shopline:
         description: 'SHOPLINE App (pixel and theme extensions)'
         type: choice
@@ -21,6 +22,13 @@ on:
         options:
           - Select
           - shopline
+      shopify:
+        description: 'Shopify App (app config, pixel and theme extensions)'
+        type: choice
+        required: false
+        options:
+          - Select
+          - shopify
       type:
         description: 'Type'
         type: choice
@@ -32,9 +40,8 @@ on:
         description: 'Release name'
         required: true
 
-# contents: write lets the app job push the release tag.
 permissions:
-  contents: write
+  contents: read
 
 # A second release to the same target waits; cancelling one could stop it between the migration
 # and the deploy.
@@ -44,19 +51,22 @@ concurrency:
 
 jobs:
   app:
-    if: ${{ github.event.inputs.app != 'Select' }}
+    if: ${{ github.event.inputs.app != 'Select' && (github.event.inputs.type != 'production' || github.ref == 'refs/heads/main') }}
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
       name: ${{ github.event.inputs.app }}-${{ github.event.inputs.type }}
-      url: ${{ steps.deploy.outputs.app-url }}
+      url: ${{ steps.deploy.outputs.app-url || steps.deploy-shopify.outputs.app-url }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Deploy
         id: deploy
+        if: ${{ github.event.inputs.app == 'shopline' }}
         uses: ./.github/actions/deploy-worker
         with:
           app: ${{ github.event.inputs.app }}
@@ -65,8 +75,18 @@ jobs:
           cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
+      - name: Deploy Shopify Worker
+        id: deploy-shopify
+        if: ${{ github.event.inputs.app == 'shopify' }}
+        uses: ./.github/actions/deploy-shopify-app/worker
+        with:
+          type: ${{ github.event.inputs.type }}
+          release-name: ${{ github.event.inputs.release-name }}-${{ github.event.inputs.type }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
   shopline:
-    if: ${{ github.event.inputs.shopline != 'Select' }}
+    if: ${{ github.event.inputs.shopline != 'Select' && (github.event.inputs.type != 'production' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -78,7 +98,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Deploy
         uses: ./.github/actions/deploy-shopline
@@ -86,3 +106,25 @@ jobs:
           extension: ${{ matrix.extension }}
           type: ${{ github.event.inputs.type }}
           app-secret: ${{ secrets.SHOPLINE_APP_SECRET }}
+
+  # After the Worker when both are picked: the new app config may point webhooks at new routes.
+  shopify:
+    if: ${{ !cancelled() && github.event.inputs.shopify != 'Select' && (github.event.inputs.type != 'production' || github.ref == 'refs/heads/main') && (github.event.inputs.app != 'shopify' || needs.app.result != 'failure') }}
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: ${{ github.event.inputs.shopify }}-${{ github.event.inputs.type }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Deploy
+        uses: ./.github/actions/deploy-shopify-app/shopify
+        with:
+          type: ${{ github.event.inputs.type }}
+          release-name: ${{ github.event.inputs.release-name }}-${{ github.event.inputs.type }}
+          service-account-token: ${{ secrets.SHOPIFY_SERVICE_ACCOUNT_TOKEN }}

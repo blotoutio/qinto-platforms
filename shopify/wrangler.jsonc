@@ -1,0 +1,55 @@
+// Top level is local dev and tests. `CLOUDFLARE_ENV=<env> pnpm build` bakes one env into
+// build/server/wrangler.json, which `wrangler deploy` then reads. `vars` and `d1_databases` are
+// not inherited, so a change to either goes into all three blocks.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "blotout-shopify",
+  "main": "./workers/app.ts",
+  "compatibility_date": "2026-11-20",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "blotout-shopify",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "drizzle/migrations"
+    }
+  ],
+  // Under `shopify app dev`, vite.config.ts overrides SHOPIFY_API_KEY, SHOPIFY_APP_URL and SCOPES.
+  "vars": {
+    "SHOPIFY_API_KEY": "",
+    "SHOPIFY_APP_URL": "",
+    "SCOPES": "read_customer_events,read_pixels,write_pixels,read_themes,read_orders,read_all_orders,read_customers,write_customers,read_products,read_inventory",
+    "QINTO_API_ORIGIN": "https://api.qinto.tech",
+    "QINTO_AUTHORIZE_ORIGIN": "https://portal.qinto.tech"
+  },
+  "env": {
+    // A release refuses to run while database_id or SHOPIFY_API_KEY is empty.
+    "sandbox": {
+      "name": "blotout-shopify-sandbox",
+      "routes": [{ "pattern": "shopify-sandbox.qinto.tech", "custom_domain": true }],
+      "d1_databases": [
+        { "binding": "DB", "database_name": "blotout-shopify-sandbox", "database_id": "", "migrations_dir": "drizzle/migrations" }
+      ],
+      "vars": {
+        "SHOPIFY_API_KEY": "",
+        "SHOPIFY_APP_URL": "https://shopify-sandbox.qinto.tech",
+        "SCOPES": "read_customer_events,read_pixels,write_pixels,read_themes,read_orders,read_all_orders,read_customers,write_customers,read_products,read_inventory",
+        "QINTO_API_ORIGIN": "https://api.qinto.tech",
+        "QINTO_AUTHORIZE_ORIGIN": "https://portal.qinto.tech"
+      }
+    },
+    "production": {
+      "name": "blotout-shopify",
+      "routes": [{ "pattern": "shopify.blotout.io", "custom_domain": true }],
+      "d1_databases": [{ "binding": "DB", "database_name": "blotout-shopify", "database_id": "", "migrations_dir": "drizzle/migrations" }],
+      "vars": {
+        "SHOPIFY_API_KEY": "",
+        "SHOPIFY_APP_URL": "https://shopify.blotout.io",
+        "SCOPES": "read_customer_events,read_pixels,write_pixels,read_themes,read_orders,read_all_orders,read_customers,write_customers,read_products,read_inventory",
+        "QINTO_API_ORIGIN": "https://qinto-api.blotout.io",
+        "QINTO_AUTHORIZE_ORIGIN": "https://platform.blotout.io"
+      }
+    }
+  }
+}

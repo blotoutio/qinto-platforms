@@ -1,0 +1,22 @@
+{
+  "name": "blotout-pixel",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "build:custom-pixel": "node scripts/build-custom-pixel.mjs"
+  },
+  "dependencies": {
+    "@shopify/web-pixels-extension": "2.18.0"
+  },
+  "devDependencies": {
+    "@vitest/coverage-istanbul": "catalog:",
+    "esbuild": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,51 @@
+name: 'Deploy Shopify app version'
+description: 'shopify app deploy: release the app config and every extension as one new app version'
+
+inputs:
+  type:
+    description: 'sandbox or production; selects shopify/shopify.app.<type>.toml'
+    required: true
+  release-name:
+    description: 'Release name, attached to the app version as its message'
+    required: true
+  service-account-token:
+    description: 'Shopify service account token with App development permission on this app'
+    required: true
+
+runs:
+  using: 'composite'
+
+  steps:
+    - name: Setup pnpm
+      uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      with:
+        package_json_file: shopify/package.json
+
+    - name: Setup node
+      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: 24
+        cache: pnpm
+        cache-dependency-path: shopify/pnpm-lock.yaml
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: shopify
+      run: pnpm install --frozen-lockfile
+
+    # --allow-updates never deletes: an extension missing here stays on the app instead of being
+    # removed with its store data. Deleting one is a deliberate run from a laptop with --allow-deletes.
+    - name: Deploy
+      shell: bash
+      working-directory: shopify
+      env:
+        TYPE: ${{ inputs.type }}
+        RELEASE_NAME: ${{ inputs.release-name }}
+        SHOPIFY_SERVICE_ACCOUNT_TOKEN: ${{ inputs.service-account-token }}
+        COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+      run: |
+        toml="shopify.app.${TYPE}.toml"
+        [ -n "$(sed -n 's/^client_id = "\(.*\)"$/\1/p' "$toml")" ] || { echo "::error::client_id is empty in $toml"; exit 1; }
+        [ -n "$SHOPIFY_SERVICE_ACCOUNT_TOKEN" ] || { echo "::error::SHOPIFY_SERVICE_ACCOUNT_TOKEN is not set in this GitHub environment"; exit 1; }
+        pnpm exec shopify app deploy --config "$TYPE" --allow-updates \
+          --message="$RELEASE_NAME" --source-control-url "$COMMIT_URL"

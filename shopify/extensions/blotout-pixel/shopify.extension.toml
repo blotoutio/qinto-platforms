@@ -1,0 +1,29 @@
+type = "web_pixel_extension"
+name = "blotout-pixel"
+runtime_context = "lax"
+uid = "993f88d4-3a88-57bd-410a-64eccee9a282799fcd6e"
+
+# Qinto applies each visitor's consent per app, so Shopify must not block the pixel (docs.blotout.io/onboarding/shopify).
+[customer_privacy]
+analytics = false
+marketing = false
+preferences = false
+sale_of_data = "disabled"
+
+[settings]
+type = "object"
+
+[settings.fields.host]
+name = "Qinto host"
+description = "The first-party Qinto host events are sent to. Set by the Blotout app."
+type = "single_line_text_field"
+
+[settings.fields.rootDomain]
+name = "Root domain"
+description = "The store domain the visitor cookies are set on. Set by the Blotout app."
+type = "single_line_text_field"
+
+[settings.fields.enabled]
+name = "Enabled"
+description = "\"true\" when tracking is on. Set by the Blotout app."
+type = "single_line_text_field"

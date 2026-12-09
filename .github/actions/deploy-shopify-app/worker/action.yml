@@ -1,0 +1,127 @@
+name: 'Deploy Shopify app Worker'
+description: 'Check, migrate D1, deploy the shopify/ Worker and tag the release'
+
+inputs:
+  type:
+    description: 'sandbox or production; selects env.<type> in shopify/wrangler.jsonc'
+    required: true
+  release-name:
+    description: 'Release name; the tag is shopify-<release-name>'
+    required: true
+  cloudflare-account-id:
+    description: 'Cloudflare account id'
+    required: true
+  cloudflare-api-token:
+    description: 'Cloudflare API token with Workers Scripts and D1 edit'
+    required: true
+
+outputs:
+  app-url:
+    description: 'Public origin of the deployed Worker'
+    value: ${{ steps.config.outputs.app-url }}
+
+runs:
+  using: 'composite'
+
+  steps:
+    - name: Check release name
+      shell: bash
+      env:
+        TAG: shopify-${{ inputs.release-name }}
+      run: git check-ref-format "refs/tags/$TAG" || { echo "::error::$TAG is not a valid tag name"; exit 1; }
+
+    - name: Setup pnpm
+      uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      with:
+        package_json_file: shopify/package.json
+
+    - name: Setup node
+      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: 24
+        cache: pnpm
+        cache-dependency-path: shopify/pnpm-lock.yaml
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: shopify
+      run: pnpm install --frozen-lockfile
+
+    # There are no PR checks for this folder, so they run before anything ships.
+    - name: Check
+      shell: bash
+      working-directory: shopify
+      run: pnpm lint && pnpm typecheck && pnpm db:check && pnpm test:coverage && pnpm test:ui && pnpm --filter blotout-pixel test:coverage
+
+    # The Worker's SHOPIFY_API_KEY must be the client_id of the app `shopify app deploy` releases to,
+    # or every session token fails verification.
+    - name: Resolve config
+      id: config
+      shell: bash
+      working-directory: shopify
+      env:
+        TYPE: ${{ inputs.type }}
+      run: |
+        toml="shopify.app.${TYPE}.toml"
+        client_id="$(sed -n 's/^client_id = "\(.*\)"$/\1/p' "$toml")"
+        [ -n "$client_id" ] || { echo "::error::client_id is empty in $toml"; exit 1; }
+        node -e '
+          const [type, clientId] = process.argv.slice(1)
+          const src = require("fs").readFileSync("wrangler.jsonc", "utf8")
+          const json = src.replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*/g, (m, s) => s ?? "")
+          const env = JSON.parse(json).env?.[type]
+          const fail = (msg) => { console.log(`::error::${msg} in wrangler.jsonc env.${type}`); process.exit(1) }
+          if (!env) fail("missing")
+          const db = env.d1_databases?.[0]
+          if (!db?.database_id) fail("d1_databases[0].database_id is empty")
+          if (env.vars?.SHOPIFY_API_KEY !== clientId) fail(`vars.SHOPIFY_API_KEY is not ${clientId}`)
+          if (!env.vars?.SHOPIFY_APP_URL) fail("vars.SHOPIFY_APP_URL is empty")
+          require("fs").appendFileSync(process.env.GITHUB_OUTPUT,
+            `db=${db.database_name}\napp-url=${env.vars.SHOPIFY_APP_URL.replace(/\/$/, "")}\n`)
+        ' "$TYPE" "$client_id"
+
+    # Bakes env.<type> into build/server/wrangler.json, which the deploy below reads.
+    - name: Build
+      shell: bash
+      working-directory: shopify
+      env:
+        CLOUDFLARE_ENV: ${{ inputs.type }}
+      run: pnpm build
+
+    # Runs before the deploy, so the live Worker briefly runs against the new schema. Migrations
+    # must therefore be additive.
+    - name: Apply D1 migrations
+      uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
+      with:
+        accountId: ${{ inputs.cloudflare-account-id }}
+        apiToken: ${{ inputs.cloudflare-api-token }}
+        wranglerVersion: 4.171.1
+        packageManager: pnpm
+        workingDirectory: shopify
+        command: d1 migrations apply ${{ steps.config.outputs.db }} --remote --env ${{ inputs.type }}
+
+    # No --config or --env: wrangler follows .wrangler/deploy/config.json to the built config.
+    - name: Wrangler deploy
+      uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
+      with:
+        accountId: ${{ inputs.cloudflare-account-id }}
+        apiToken: ${{ inputs.cloudflare-api-token }}
+        wranglerVersion: 4.171.1
+        packageManager: pnpm
+        workingDirectory: shopify
+        command: deploy
+
+    - name: Tag
+      shell: bash
+      env:
+        TAG: shopify-${{ inputs.release-name }}
+        RELEASE_NAME: ${{ inputs.release-name }}
+      run: |
+        if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+          echo "::warning::Tag $TAG already exists; deployed without re-tagging"
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git tag -a "$TAG" -m "[shopify] Release $RELEASE_NAME"
+        git push origin "$TAG"
