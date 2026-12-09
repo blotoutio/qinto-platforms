@@ -1,0 +1,16 @@
+# Development only: never in the shipped zip.
+.distignore
+.phpunit.result.cache
+tests
+vendor
+node_modules
+composer.json
+composer.lock
+phpcs.xml.dist
+phpunit.xml.dist
+package.json
+package-lock.json
+vitest.config.js
+.gitignore
+README.md
+AGENTS.md
