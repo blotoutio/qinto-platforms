@@ -1,4 +1,4 @@
-import type { Site } from '../services/dashboard.types'
+import type { Site } from '../services/types'
 
 type Props = { site: Site; busy: boolean; onSelect: () => void }
 

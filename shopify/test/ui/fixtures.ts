@@ -1,5 +1,5 @@
-import type { ReadyState } from '../../app/components/setup-steps'
-import type { DashboardState, DestinationView, QintoAccount, SiteView } from '../../app/services/dashboard.types'
+import type { ReadyState } from '../../app/components/types'
+import type { DashboardState, DestinationView, QintoAccount, SiteView } from '../../app/services/types'
 
 type Step<S extends DashboardState['step']> = Extract<DashboardState, { step: S }>
 

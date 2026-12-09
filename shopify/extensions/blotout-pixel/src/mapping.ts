@@ -8,22 +8,7 @@ import type {
   SearchResult
 } from '@shopify/web-pixels-extension'
 
-export type Properties = Record<string, unknown>
-export type Traits = Record<string, string>
-
-export type Content = {
-  id: string
-  quantity: number
-  value: number
-  variantId?: string
-  sku?: string
-  title?: string
-  brand?: string
-  category?: string
-  image?: string
-  url?: string
-  type: 'product'
-}
+import type { Content, Properties, Traits } from './types'
 
 const compact = <T extends Record<string, unknown>>(input: T): Properties =>
   Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined && value !== null && value !== ''))

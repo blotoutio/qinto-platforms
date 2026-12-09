@@ -35,16 +35,6 @@ Blotout* or *Blotout*. Its config lands in `shopify.app.toml`, which is gitignor
 `process.env`, so `vite.config.ts` copies the CLI's `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`,
 `SHOPIFY_APP_URL` (tunnel) and `SCOPES` into the Worker's vars. A key in `.dev.vars` beats those.
 
-## Testing the pixel as a custom pixel
-
-```bash
-cd extensions/blotout-pixel
-QINTO_HOST=<qinto host> QINTO_ROOT_DOMAIN=<store domain> pnpm build:custom-pixel
-```
-
-Paste `extensions/blotout-pixel/custom-pixel/custom-pixel.js` into the store's **Settings → Customer events → Add custom pixel**, with
-Permission *Not required* and Data sale *Data collected does not qualify as data sale*.
-
 ## App configs
 
 | File | Shopify app | Committed |
@@ -96,7 +86,7 @@ plain `wrangler deploy` deploys it. Never pass `--env` to `wrangler deploy`. `va
 ### What a release reads
 
 Each GitHub environment holds three secrets: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and
-`SHOPIFY_SERVICE_ACCOUNT_TOKEN`. Everything else is committed: `client_id` from
+`SHOPIFY_APP_AUTOMATION_TOKEN`. Everything else is committed: `client_id` from
 `shopify.app.<type>.toml`, the D1 id and `SHOPIFY_API_KEY` from `env.<type>` in `wrangler.jsonc`.
 
 The Worker's secrets (`SHOPIFY_API_SECRET`, `QINTO_CLIENT_ID`, `QINTO_CLIENT_SECRET`, `TOKEN_KEK`)
@@ -109,8 +99,7 @@ are set once on the Worker, never by a release.
 2. `wrangler d1 create <database_name>`, and put the id in `env.<type>.d1_databases`.
 3. `wrangler secret put <NAME> --env <type>` for each of the four Worker secrets. `TOKEN_KEK` must
    never change afterwards: no stored token decrypts under a different one.
-4. Create a service account with **App development** permission on that app (Dev Dashboard → the
-   app → Settings) and copy its token.
+4. Create an app automation token for that app (Dev Dashboard → the app → Settings) and copy it.
 5. Create the `shopify-<type>` GitHub environment with the three secrets.
 6. Release the Worker first, then the Shopify App, so the app's URLs answer when it goes live.
 

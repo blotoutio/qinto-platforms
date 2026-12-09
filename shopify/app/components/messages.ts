@@ -1,3 +1,4 @@
+import { HEAD_CODE_MAX } from './head-code'
 import { SUPPORT_EMAIL } from './support'
 
 const MESSAGES: Record<string, string> = {
@@ -15,9 +16,11 @@ const MESSAGES: Record<string, string> = {
   forbidden: "Your Qinto account can't do that for this team. Ask a team admin in Qinto.",
   not_found: "Qinto couldn't find that site. Reload the page and pick it again.",
   host_not_ready: "Qinto is still setting up this site's address. Try again in a few minutes.",
-  shopify_rejected: "Shopify didn't accept the tracking settings. Try again.",
+  shopify_rejected: "Shopify didn't accept the change. Try again.",
   shopify_unavailable: "Shopify couldn't be reached. Try again.",
-  settings_unavailable: 'Blotout site settings could not be updated. Try again.'
+  settings_unavailable: 'Blotout site settings could not be updated. Try again.',
+  head_code_too_long: `Custom code can be up to ${HEAD_CODE_MAX.toLocaleString('en-US')} characters.`,
+  head_code_markup: 'Enter just the JavaScript, without <script> tags or <!-- comments.'
 }
 
 export const errorMessage = (code: string): string => MESSAGES[code] ?? 'Something went wrong. Try again.'

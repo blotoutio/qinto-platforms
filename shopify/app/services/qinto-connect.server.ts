@@ -2,8 +2,9 @@ import { consumeOauthState, putOauthState } from '../db/queries/oauth-states'
 import { getMe } from '../qinto/client'
 import { QINTO_CALLBACK_PATH, qintoConfig } from '../qinto/config'
 import { storeConnection } from '../qinto/connection-store'
-import type { QintoGrant } from '../qinto/oauth'
 import { authorizeUrl, createPkcePair, createState, exchangeCode, revokeToken } from '../qinto/oauth'
+import type { QintoGrant } from '../qinto/types'
+import type { CallbackResult } from './types'
 
 /** Must be identical on the authorize and the token request; loopback in local dev, where the tunnel host rotates. */
 const callbackUri = (): string => {
@@ -19,8 +20,6 @@ export const startConnect = async (shop: string): Promise<string> => {
 
   return authorizeUrl({ state, challenge, redirectUri: callbackUri() })
 }
-
-type CallbackResult = { status: number; message: string }
 
 const saveGrant = async (shop: string, grant: QintoGrant): Promise<void> => {
   const me = await getMe(grant.accessToken)

@@ -1,4 +1,4 @@
-import type { Team } from '../services/dashboard.types'
+import type { Team } from '../services/types'
 import { useIntent } from './use-intent'
 
 type Props = { teams: Team[]; teamId: string }

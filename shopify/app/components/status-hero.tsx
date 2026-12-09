@@ -1,6 +1,6 @@
-import type { ReadyState } from './setup-steps'
 import { nextStep, setupItems } from './setup-steps'
 import { StepButton } from './step-button'
+import type { ReadyState } from './types'
 
 type Props = { state: ReadyState; embedOn: boolean }
 

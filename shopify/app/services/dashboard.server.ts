@@ -1,12 +1,10 @@
 import { env } from 'cloudflare:workers'
 
 import { errorMessage } from '../components/messages'
-import type { OnboardingRow, SelectionRow } from '../db/queries/shop'
 import { findOnboarding, findPixelState, findSelection, saveOnboarding, touchStore } from '../db/queries/shop'
-import type { QintoSite, QintoSiteDns, SiteRef } from '../qinto/client'
+import type { OnboardingRow, SelectionRow } from '../db/queries/types'
 import { getSite, getSiteDns, listSites, listTeams, QintoApiError } from '../qinto/client'
 import { isQintoId, siteSettingsUrl } from '../qinto/config'
-import type { QintoConnection } from '../qinto/connection-store'
 import {
   deleteConnection,
   findConnection,
@@ -17,10 +15,15 @@ import {
 } from '../qinto/connection-store'
 import { QintoOauthError } from '../qinto/oauth'
 import { SecretDecryptError, SecretKeyError } from '../qinto/secret'
-import type { AdminClient } from '../shopify/admin'
+import type { QintoSite, QintoSiteDns, SiteRef } from '../qinto/types'
 import { suggestRootDomain } from '../shopify/shop'
 import { embedActivateUrl } from '../shopify/theme-embed'
+import { startConnect } from './qinto-connect.server'
+import { createNewSite, leaveSite, normalizeRootDomain, pushOrError, selectSite, switchDestination } from './site.server'
+import { pushSettings, setTrackingEnabled } from './tracking.server'
 import type {
+  Connected,
+  DashboardContext,
   DashboardState,
   Destination,
   DestinationView,
@@ -29,15 +32,11 @@ import type {
   IntentResult,
   QintoAccount,
   Site,
+  SiteContext,
+  SiteSource,
   SiteView
-} from './dashboard.types'
-import { isDestination } from './dashboard.types'
-import { startConnect } from './qinto-connect.server'
-import type { SiteContext } from './site.server'
-import { createNewSite, leaveSite, normalizeRootDomain, pushOrError, selectSite, switchDestination } from './site.server'
-import { pushSettings, setTrackingEnabled } from './tracking.server'
-
-type DashboardContext = { shop: string; admin: AdminClient }
+} from './types'
+import { isDestination } from './types'
 
 const connectState = (qinto: QintoAccount | null): DashboardState => ({ step: 'connect', qinto })
 
@@ -50,8 +49,6 @@ const orNull = <T>(promise: Promise<T>): Promise<T | null> =>
     }
     throw error
   })
-
-type SiteSource = { domainId: string; name: string | null; host: string; domain: string | null; dev: string | null; deployed: boolean }
 
 const fromQinto = (site: QintoSite): SiteSource => ({
   domainId: site.domainId,
@@ -98,8 +95,6 @@ const toDestination = (current: Destination, source: SiteSource, dns: QintoSiteD
   dnsVerified: isVerified(dns),
   dns: pendingRecords(dns)
 })
-
-type Connected = DashboardContext & { connection: QintoConnection; qinto: QintoAccount }
 
 /** Only a hint for the new-site form, so a Shopify hiccup never blocks choosing a site. */
 const suggestionFor = (ctx: Connected): Promise<string | null> =>

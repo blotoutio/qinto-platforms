@@ -1,21 +1,13 @@
 import { env } from 'cloudflare:workers'
 
+import type { QintoConfig, QintoEnv } from './types'
+
 /** `domain:write` outranks `domain:read`, so DNS and snippet reads ride on it. */
 export const QINTO_SCOPES = ['profile', 'team:read', 'domain:write', 'feature:visitor_data:write', 'offline_access'] as const
 
 export const QINTO_CALLBACK_PATH = '/qinto/callback'
 
 export const QINTO_TIMEOUT_MS = 10_000
-
-type QintoConfig = {
-  apiOrigin: string
-  authorizeOrigin: string
-  clientId: string
-  clientSecret: string
-  tokenKek: string
-  appUrl: string
-  devCallbackOrigin?: string
-}
 
 export class ConfigError extends Error {
   constructor(message: string) {
@@ -39,11 +31,6 @@ const readDevCallbackOrigin = (value: string | undefined): string | undefined =>
 
   return url.origin
 }
-
-type QintoEnv = Pick<
-  Env,
-  'QINTO_API_ORIGIN' | 'QINTO_AUTHORIZE_ORIGIN' | 'QINTO_CLIENT_ID' | 'QINTO_CLIENT_SECRET' | 'TOKEN_KEK' | 'SHOPIFY_APP_URL'
-> & { QINTO_DEV_CALLBACK_ORIGIN?: string | undefined }
 
 export const readQintoConfig = (source: QintoEnv): QintoConfig => {
   const config = {

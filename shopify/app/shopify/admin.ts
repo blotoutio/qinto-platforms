@@ -1,6 +1,4 @@
-import type { AdminApiContext } from '@shopify/shopify-app-react-router/server'
-
-export type AdminClient = Pick<AdminApiContext, 'graphql'>
+import type { AdminClient } from './types'
 
 /** A mutation Shopify refused; the message is Shopify's own and safe to show. */
 export class ShopifyUserError extends Error {

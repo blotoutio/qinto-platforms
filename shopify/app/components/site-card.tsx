@@ -1,4 +1,4 @@
-import type { SiteView } from '../services/dashboard.types'
+import type { SiteView } from '../services/types'
 import { ErrorBanner } from './error-banner'
 import { useIntent } from './use-intent'
 

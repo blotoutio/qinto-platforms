@@ -1,11 +1,8 @@
-import type { SiteOrigins, SiteRef } from '../qinto/client'
 import { getSiteOrigins, updateSiteOrigins } from '../qinto/client'
+import type { SiteOrigins, SiteRef } from '../qinto/types'
+import type { OriginsStatus } from './types'
 
 const MAX_ALLOWED_ORIGINS = 20
-
-type OriginsState = 'allowed' | 'missing' | 'full' | 'check_off'
-
-type OriginsStatus = { state: OriginsState; missing: string[] }
 
 const toOrigin = (value: string): string | null => {
   const url = URL.parse(value.includes('://') ? value : `https://${value.trim()}`)

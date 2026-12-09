@@ -1,20 +1,13 @@
-import { useAppBridge } from '@shopify/app-bridge-react'
-import { useEffect } from 'react'
 import { useFetcher } from 'react-router'
 
-import type { Intent, IntentResult } from '../services/dashboard.types'
+import type { Intent, IntentResult } from '../services/types'
 import { toFormFields } from './intent'
+import { useResultToast } from './use-result-toast'
 
 export function useIntent() {
   const fetcher = useFetcher<IntentResult>()
-  const shopify = useAppBridge()
   const result = fetcher.data
-
-  useEffect(() => {
-    if (result?.ok && result.message) {
-      shopify.toast.show(result.message)
-    }
-  }, [result, shopify])
+  useResultToast(result)
 
   return {
     run: (intent: Intent) => fetcher.submit(toFormFields(intent), { method: 'post' }),

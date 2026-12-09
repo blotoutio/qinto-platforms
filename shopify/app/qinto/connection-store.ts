@@ -3,11 +3,9 @@ import { eq } from 'drizzle-orm'
 import { db } from '../db/client'
 import { qintoConnections } from '../db/schema'
 import { qintoConfig } from './config'
-import type { QintoGrant } from './oauth'
 import { QintoOauthError, refreshGrant, revokeToken } from './oauth'
 import { decryptSecret, encryptSecret, secretAad } from './secret'
-
-export type QintoConnection = { shop: string; accessToken: string; userId: string | null; userEmail: string | null }
+import type { QintoConnection, QintoGrant, QintoIdentity } from './types'
 
 /** Qinto revokes the whole grant when a rotated refresh token is replayed, so this is terminal: reconnect, never retry. */
 export class QintoGrantRevokedError extends Error {
@@ -37,8 +35,6 @@ const encryptTokens = async (shop: string, grant: QintoGrant) => {
     ...(grant.refreshToken === null ? {} : { refreshTokenEnc: await encryptSecret(kek, grant.refreshToken, refreshAad(shop)) })
   }
 }
-
-type QintoIdentity = { userId: string | null; userEmail: string | null }
 
 export const storeConnection = async (shop: string, grant: QintoGrant, identity: QintoIdentity): Promise<void> => {
   const row = {

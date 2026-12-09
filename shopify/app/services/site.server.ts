@@ -9,18 +9,14 @@ import {
   saveSelection,
   updateDestination
 } from '../db/queries/shop'
-import type { QintoSite, SiteRef } from '../qinto/client'
 import { createSite, getSite, getSiteSnippet, listTeams, QintoApiError } from '../qinto/client'
 import { siteSettingsUrl } from '../qinto/config'
-import type { QintoConnection } from '../qinto/connection-store'
-import type { AdminClient } from '../shopify/admin'
+import type { QintoSite, SiteRef } from '../qinto/types'
 import { readPrimaryDomainUrl } from '../shopify/shop'
-import type { Destination, IntentResult } from './dashboard.types'
+import type { AdminClient } from '../shopify/types'
 import { ensureStoreOrigins, storeOrigins } from './store-origins.server'
-import type { PushResult } from './tracking.server'
 import { pushSettings, setTrackingEnabled } from './tracking.server'
-
-export type SiteContext = { shop: string; admin: AdminClient; connection: QintoConnection }
+import type { Destination, IntentResult, PushResult, SiteContext } from './types'
 
 const pushOutcome = (push: PushResult): IntentResult => (push.pushed ? { ok: true } : { ok: true, message: errorMessage(push.error) })
 

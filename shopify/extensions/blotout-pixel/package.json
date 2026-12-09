@@ -7,15 +7,13 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
-    "build:custom-pixel": "node scripts/build-custom-pixel.mjs"
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@shopify/web-pixels-extension": "2.18.0"
   },
   "devDependencies": {
     "@vitest/coverage-istanbul": "catalog:",
-    "esbuild": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

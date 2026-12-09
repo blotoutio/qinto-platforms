@@ -1,4 +1,4 @@
-import type { IntentResult } from '../services/dashboard.types'
+import type { IntentResult } from '../services/types'
 import { errorMessage } from './messages'
 import { SUPPORT_EMAIL } from './support'
 

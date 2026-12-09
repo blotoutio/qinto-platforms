@@ -1,4 +1,4 @@
-import type { Tracking } from '../services/dashboard.types'
+import type { Tracking } from '../services/types'
 import { ErrorBanner } from './error-banner'
 import { timeAgo } from './time-ago'
 import { useIntent } from './use-intent'

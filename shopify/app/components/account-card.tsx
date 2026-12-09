@@ -1,4 +1,4 @@
-import type { QintoAccount } from '../services/dashboard.types'
+import type { QintoAccount } from '../services/types'
 import { ErrorBanner } from './error-banner'
 import { useIntent } from './use-intent'
 

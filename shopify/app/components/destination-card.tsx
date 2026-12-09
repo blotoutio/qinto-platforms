@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
-import type { Destination, DestinationView } from '../services/dashboard.types'
-import { isDestination } from '../services/dashboard.types'
+import type { Destination, DestinationView } from '../services/types'
+import { isDestination } from '../services/types'
 import { DnsRecords } from './dns-records'
 import { ErrorBanner } from './error-banner'
 import { useIntent } from './use-intent'

@@ -1,6 +1,4 @@
-import type { Traits } from './mapping'
-
-export type Identify = (traits: Traits) => boolean
+import type { Identify, Traits } from './types'
 
 export const identitySender = (send: (traits: Traits) => void): Identify => {
   let sent: Traits = {}

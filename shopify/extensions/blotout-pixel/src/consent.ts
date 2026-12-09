@@ -1,13 +1,4 @@
-import type { CustomerPrivacyPayload } from '@shopify/web-pixels-extension'
-
-type Privacy = CustomerPrivacyPayload['customerPrivacy']
-
-export type ConsentCategories = {
-  functional: boolean
-  analytics: boolean
-  marketing: boolean
-  salesOfData: boolean
-}
+import type { ConsentCategories, Privacy } from './types'
 
 export const consentFrom = (privacy: Privacy): ConsentCategories => ({
   functional: privacy.preferencesProcessingAllowed,

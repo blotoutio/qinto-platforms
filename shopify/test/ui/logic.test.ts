@@ -4,7 +4,7 @@ import { parseIntent, toFormFields } from '../../app/components/intent'
 import { errorMessage } from '../../app/components/messages'
 import { nextStep } from '../../app/components/setup-steps'
 import { timeAgo } from '../../app/components/time-ago'
-import type { Intent } from '../../app/services/dashboard.types'
+import type { Intent } from '../../app/services/types'
 import * as fixtures from './fixtures'
 
 const form = (fields: Record<string, string>) => {

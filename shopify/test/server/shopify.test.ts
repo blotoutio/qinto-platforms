@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { adminQuery, ShopifyUserError } from '../../app/shopify/admin'
 import { readPrimaryDomainUrl, suggestRootDomain } from '../../app/shopify/shop'
-import { embedActivateUrl, saveEmbedHost } from '../../app/shopify/theme-embed'
+import { embedActivateUrl, readHeadCode, saveEmbedHost, saveHeadCode } from '../../app/shopify/theme-embed'
 import { saveWebPixel } from '../../app/shopify/web-pixel'
 import { fakeAdmin, happyAdmin } from './helpers'
 
@@ -101,7 +101,7 @@ describe('saveEmbedHost', () => {
   })
 
   it('deletes it when there is no host, and surfaces refusals', async () => {
-    const admin = happyAdmin({ BlotoutHostDelete: () => ({ metafieldsDelete: { userErrors: [{ message: 'nope' }] } }) })
+    const admin = happyAdmin({ BlotoutMetafieldsDelete: () => ({ metafieldsDelete: { userErrors: [{ message: 'nope' }] } }) })
 
     await expect(saveEmbedHost(admin, null)).rejects.toThrow('nope')
     expect(admin.calls[1]?.variables).toEqual({
@@ -109,6 +109,43 @@ describe('saveEmbedHost', () => {
         { ownerId: 'gid://shopify/AppInstallation/9', namespace: 'blotout', key: 'host' },
         { ownerId: 'gid://shopify/AppInstallation/9', namespace: 'blotout', key: 'global' }
       ]
+    })
+  })
+})
+
+describe('head code', () => {
+  it('reads the stored code, or nothing when there is none', async () => {
+    const stored = happyAdmin({ BlotoutHeadCode: () => ({ currentAppInstallation: { metafield: { value: 'track()' } } }) })
+    const empty = happyAdmin({ BlotoutHeadCode: () => ({ currentAppInstallation: { metafield: null } }) })
+
+    await expect(readHeadCode(stored)).resolves.toBe('track()')
+    await expect(readHeadCode(empty)).resolves.toBe('')
+  })
+
+  it('stores code as multi-line text and deletes it when empty', async () => {
+    const admin = happyAdmin()
+    await saveHeadCode(admin, 'track()')
+    await saveHeadCode(admin, '')
+
+    expect(admin.calls.map((call) => call.operation)).toEqual([
+      'BlotoutAppInstallation',
+      'BlotoutMetafieldsSet',
+      'BlotoutAppInstallation',
+      'BlotoutMetafieldsDelete'
+    ])
+    expect(admin.calls[1]?.variables).toEqual({
+      metafields: [
+        {
+          ownerId: 'gid://shopify/AppInstallation/9',
+          namespace: 'blotout',
+          key: 'head_code',
+          type: 'multi_line_text_field',
+          value: 'track()'
+        }
+      ]
+    })
+    expect(admin.calls[3]?.variables).toEqual({
+      metafields: [{ ownerId: 'gid://shopify/AppInstallation/9', namespace: 'blotout', key: 'head_code' }]
     })
   })
 })

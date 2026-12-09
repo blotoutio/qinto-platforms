@@ -1,4 +1,4 @@
-import type { DnsRecord } from '../services/dashboard.types'
+import type { DnsRecord } from '../services/types'
 
 type Props = { records: DnsRecord[] }
 

@@ -1,26 +1,9 @@
-import type { ExtensionApi } from '@shopify/web-pixels-extension'
-
-export type Page = { url: string; referrer?: string }
+import type { Connect, Holder, Page, Qinto, TagOptions } from './types'
 
 export const pageOf = ({ location, referrer }: { location: { href: string }; referrer: string }): Page => ({
   url: location.href,
   ...(referrer ? { referrer } : {})
 })
-export type Qinto = Record<'track' | 'identify' | 'alias' | 'consent', (...args: unknown[]) => Promise<unknown>>
-
-type Call = [string, unknown[], (value: unknown) => void, (reason: unknown) => void]
-type Holder = Record<string, unknown> & { q: Call[] }
-type Connect = CustomEvent<{ anonId?: unknown; session?: { id?: unknown; startedAt?: unknown } } | null>
-
-type TagOptions = {
-  host: string
-  rootDomain: string
-  cookie: ExtensionApi['browser']['cookie']
-  win: Window
-  page: () => Page
-  clientId: () => string | undefined
-  clientSeen: Promise<void>
-}
 
 export const GLOBAL = 'qinto'
 const UID_COOKIE = 'q_user_id'

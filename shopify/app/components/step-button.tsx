@@ -1,4 +1,4 @@
-import type { StepAction } from './setup-steps'
+import type { StepAction } from './types'
 import { useIntent } from './use-intent'
 
 type Props = { action: StepAction; variant?: 'primary' | 'secondary' }

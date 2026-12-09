@@ -1,16 +1,11 @@
-import type { ExtensionApi } from '@shopify/web-pixels-extension'
-
 import { createClient } from './client'
 import { consentFrom } from './consent'
 import { HOSTNAME } from './hostname'
 import { identitySender } from './identity'
 import { customerTraits } from './mapping'
-import type { Analytics } from './subscriptions'
 import { subscribeAll } from './subscriptions'
-import type { Page } from './tag'
 import { loadTag, pageOf } from './tag'
-
-export type PixelApi = Pick<ExtensionApi, 'settings' | 'analytics' | 'browser' | 'init' | 'customerPrivacy'>
+import type { Analytics, Page, PixelApi } from './types'
 
 const setting = (value: unknown): string => (typeof value === 'string' ? value.trim().toLowerCase() : '')
 

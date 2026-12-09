@@ -71,7 +71,7 @@ describe('pushSettings with Qinto settings', () => {
     const admin = happyAdmin()
 
     await expect(pushSettings(SHOP, admin, true)).resolves.toEqual({ pushed: true })
-    expect(admin.calls.find((call) => call.operation === 'BlotoutHostSet')?.variables).toMatchObject({
+    expect(admin.calls.find((call) => call.operation === 'BlotoutMetafieldsSet')?.variables).toMatchObject({
       metafields: [{ key: 'host' }, { key: 'global', value: 'acme' }]
     })
     expect(await findPixelState(SHOP)).toMatchObject({ pushedEnabled: true, lastPushError: null })
@@ -83,7 +83,9 @@ describe('pushSettings with Qinto settings', () => {
     const admin = happyAdmin()
 
     await expect(pushSettings(SHOP, admin, true)).resolves.toEqual({ pushed: true })
-    expect(admin.calls.find((call) => call.operation === 'BlotoutHostSet')?.variables).toMatchObject({ metafields: [{ key: 'host' }] })
+    expect(admin.calls.find((call) => call.operation === 'BlotoutMetafieldsSet')?.variables).toMatchObject({
+      metafields: [{ key: 'host' }]
+    })
     expect(await findPixelState(SHOP)).toMatchObject({
       pushedEnabled: true,
       lastPushError: 'settings_unavailable'

@@ -1,4 +1,4 @@
-import type { DnsRecord, SiteView } from '../services/dashboard.types'
+import type { DnsRecord, SiteView } from '../services/types'
 import { DnsRecords } from './dns-records'
 import { ErrorBanner } from './error-banner'
 import { useIntent } from './use-intent'

@@ -1,7 +1,7 @@
 import { getDomain } from 'tldts'
 
-import type { AdminClient } from './admin'
 import { adminQuery } from './admin'
+import type { AdminClient } from './types'
 
 const SHOP_DOMAIN = `#graphql
 query BlotoutShopDomain { shop { primaryDomain { url } } }`

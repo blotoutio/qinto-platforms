@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { findOnboarding, findPixelState, findSelection, saveOnboarding, saveSelection, upsertPixelState } from '../../app/db/queries/shop'
 import { storeConnection } from '../../app/qinto/connection-store'
 import { getDashboard } from '../../app/services/dashboard.server'
-import type { DashboardState } from '../../app/services/dashboard.types'
+import type { DashboardState } from '../../app/services/types'
 import type { FetchStub } from './helpers'
 import { happyAdmin, json, qintoSite, resetDb, SHOP, SITE, stubFetch, TEAM } from './helpers'
 

@@ -99,7 +99,7 @@ describe('select', () => {
     expect(admin.calls.find((call) => call.operation === 'BlotoutWebPixelUpdate')?.variables).toMatchObject({
       webPixel: { settings: { host: 'q.acme.com', rootDomain: 'acme.com', enabled: 'true' } }
     })
-    expect(admin.calls.some((call) => call.operation === 'BlotoutHostSet')).toBe(true)
+    expect(admin.calls.some((call) => call.operation === 'BlotoutMetafieldsSet')).toBe(true)
     expect(await findPixelState(SHOP)).toMatchObject({ trackingEnabled: true, pushedEnabled: true, lastPushError: null })
     const patch = stub.calls.find((call) => call.method === 'PATCH' && call.path === `${SITE_PATH}/origins`)
     expect(JSON.parse(patch?.body ?? '')).toEqual({ allowedOrigins: ['https://acme.myshopify.com'] })
@@ -181,7 +181,7 @@ describe('select', () => {
 
     await expect(runIntent({ shop: SHOP, admin }, intent)).resolves.toEqual({
       ok: true,
-      message: "Shopify didn't accept the tracking settings. Try again."
+      message: "Shopify didn't accept the change. Try again."
     })
     expect(await findPixelState(SHOP)).toMatchObject({ trackingEnabled: true, pushedEnabled: null })
   })
@@ -257,7 +257,7 @@ describe('destination', () => {
     await expect(runIntent({ shop: SHOP, admin }, { intent: 'destination', target: 'development_url' })).resolves.toEqual({ ok: true })
     expect(await findSelection(SHOP)).toMatchObject({ deliveryHost: 'acme-x7k2.qinto.dev', usingDevelopmentUrl: true })
     expect(stub.calls.every((call) => call.method === 'GET')).toBe(true)
-    expect(admin.calls.find((call) => call.operation === 'BlotoutHostSet')?.variables).toMatchObject({
+    expect(admin.calls.find((call) => call.operation === 'BlotoutMetafieldsSet')?.variables).toMatchObject({
       metafields: [{ value: 'acme-x7k2.qinto.dev' }, { key: 'global', value: 'qinto' }]
     })
   })
@@ -321,7 +321,7 @@ describe('tracking', () => {
     const admin = happyAdmin()
 
     await expect(runIntent({ shop: SHOP, admin }, { intent: 'tracking', enabled: false })).resolves.toEqual({ ok: true })
-    expect(admin.calls.map((call) => call.operation)).toContain('BlotoutHostDelete')
+    expect(admin.calls.map((call) => call.operation)).toContain('BlotoutMetafieldsDelete')
     expect(await findPixelState(SHOP)).toMatchObject({ trackingEnabled: false, pushedEnabled: false })
   })
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { Qinto } from '../src/tag'
 import { GLOBAL, loadTag } from '../src/tag'
+import type { Qinto } from '../src/types'
 import { fakeCookie, fakeWindow } from './fixtures'
 
 type Holder = { _q: number; pageContext: () => unknown; then?: unknown }

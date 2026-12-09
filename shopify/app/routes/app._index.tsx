@@ -4,7 +4,7 @@ import { data, useLoaderData } from 'react-router'
 import { Dashboard } from '../components/dashboard'
 import { parseIntent } from '../components/intent'
 import { getDashboard, runIntent } from '../services/dashboard.server'
-import type { IntentResult } from '../services/dashboard.types'
+import type { IntentResult } from '../services/types'
 import { authenticate } from '../shopify.server'
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {

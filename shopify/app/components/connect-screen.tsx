@@ -1,4 +1,4 @@
-import type { QintoAccount } from '../services/dashboard.types'
+import type { QintoAccount } from '../services/types'
 import { ConnectButton } from './connect-button'
 
 type Props = { qinto: QintoAccount | null }

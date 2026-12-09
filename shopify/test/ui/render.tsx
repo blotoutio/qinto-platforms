@@ -3,7 +3,8 @@ import { createRoutesStub } from 'react-router'
 import { vi } from 'vitest'
 
 import { Dashboard } from '../../app/components/dashboard'
-import type { DashboardState, IntentResult } from '../../app/services/dashboard.types'
+import { SettingsPage } from '../../app/components/settings-page'
+import type { DashboardState, IntentResult } from '../../app/services/types'
 
 const { toast, extensions } = vi.hoisted(() => ({ toast: vi.fn(), extensions: vi.fn() }))
 
@@ -27,6 +28,22 @@ export function renderDashboard(state: DashboardState, result: IntentResult = { 
     {
       path: '/',
       Component: () => <Dashboard state={state} />,
+      action: async ({ request }) => {
+        posted.push(Object.fromEntries(await request.formData()))
+        return result
+      }
+    }
+  ])
+  return { ...render(<Stub />), posted }
+}
+
+/** Renders the settings page in a router whose action answers `result`; records each posted form. */
+export function renderSettings(headCode: string, result: IntentResult = { ok: true }) {
+  const posted: Record<string, FormDataEntryValue>[] = []
+  const Stub = createRoutesStub([
+    {
+      path: '/',
+      Component: () => <SettingsPage headCode={headCode} />,
       action: async ({ request }) => {
         posted.push(Object.fromEntries(await request.formData()))
         return result

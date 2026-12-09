@@ -62,7 +62,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
 
       - name: Deploy
         id: deploy
@@ -98,7 +98,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
 
       - name: Deploy
         uses: ./.github/actions/deploy-shopline
@@ -118,7 +118,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -127,4 +127,4 @@ jobs:
         with:
           type: ${{ github.event.inputs.type }}
           release-name: ${{ github.event.inputs.release-name }}-${{ github.event.inputs.type }}
-          service-account-token: ${{ secrets.SHOPIFY_SERVICE_ACCOUNT_TOKEN }}
+          app-automation-token: ${{ secrets.SHOPIFY_APP_AUTOMATION_TOKEN }}

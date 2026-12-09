@@ -1,7 +1,6 @@
 import { QINTO_SCOPES, QINTO_TIMEOUT_MS, qintoConfig } from './config'
 import { bytesToBase64Url } from './secret'
-
-export type QintoGrant = { accessToken: string; refreshToken: string | null; scope: string; expiresAt: Date }
+import type { QintoGrant, TokenResponse } from './types'
 
 export class QintoOauthError extends Error {
   readonly code: string | undefined
@@ -52,8 +51,6 @@ const postForm = (path: string, form: Record<string, string>): Promise<Response>
     body: new URLSearchParams(form).toString(),
     signal: AbortSignal.timeout(QINTO_TIMEOUT_MS)
   })
-
-type TokenResponse = { access_token?: string; refresh_token?: string; expires_in?: unknown; scope?: string; error?: string }
 
 const DEFAULT_EXPIRES_IN_S = 3600
 

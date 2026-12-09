@@ -1,10 +1,7 @@
 import { GraphqlQueryError } from '@shopify/shopify-api'
 
-import type { AdminClient } from './admin'
 import { adminQuery, assertNoUserErrors } from './admin'
-
-/** Exactly the fields `extensions/blotout-pixel/shopify.extension.toml` declares, all strings. */
-type PixelSettings = { host: string; rootDomain: string; enabled: 'true' | 'false' }
+import type { AdminClient, GraphqlErrors, PixelPayload, PixelSettings } from './types'
 
 const WEB_PIXEL = `#graphql
 query BlotoutWebPixel { webPixel { id } }`
@@ -18,10 +15,6 @@ const WEB_PIXEL_UPDATE = `#graphql
 mutation BlotoutWebPixelUpdate($id: ID!, $webPixel: WebPixelInput!) {
   webPixelUpdate(id: $id, webPixel: $webPixel) { userErrors { field message code } webPixel { id } }
 }`
-
-type PixelPayload = { userErrors: { message: string }[] }
-
-type GraphqlErrors = { errors?: { graphQLErrors?: { extensions?: { code?: string } }[] } }
 
 const isNotFound = (error: unknown): boolean =>
   error instanceof GraphqlQueryError &&

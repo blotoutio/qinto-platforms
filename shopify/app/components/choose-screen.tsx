@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { DashboardState } from '../services/dashboard.types'
+import type { DashboardState } from '../services/types'
 import { ConnectButton } from './connect-button'
 import { ErrorBanner } from './error-banner'
 import { NewSiteForm } from './new-site-form'

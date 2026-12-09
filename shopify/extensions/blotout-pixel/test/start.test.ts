@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { PixelApi } from '../src/start'
 import { startPixel } from '../src/start'
+import type { PixelApi } from '../src/types'
 import { fakeCookie, fakeWindow, line } from './fixtures'
 
 type Handler = (event: unknown) => void

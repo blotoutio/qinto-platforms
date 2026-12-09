@@ -1,3 +1,6 @@
+import type { QintoConnection } from '../qinto/types'
+import type { AdminClient } from '../shopify/types'
+
 export type Destination = 'domain' | 'development_url'
 
 export const isDestination = (value: unknown): value is Destination => value === 'domain' || value === 'development_url'
@@ -50,3 +53,32 @@ export type Intent =
 
 // `authorizeUrl` must open in a new window: Qinto's consent screen refuses to render in the admin iframe.
 export type IntentResult = { ok: true; authorizeUrl?: string; message?: string } | { ok: false; error: string; settingsUrl?: string }
+
+export type PushError = 'no_site' | 'shopify_rejected' | 'shopify_unavailable'
+
+export type PushResult = { pushed: true } | { pushed: false; error: PushError }
+
+export type OriginsState = 'allowed' | 'missing' | 'full' | 'check_off'
+
+export type OriginsStatus = { state: OriginsState; missing: string[] }
+
+export type SiteContext = { shop: string; admin: AdminClient; connection: QintoConnection }
+
+export type SettingsSync = { global: string; error: null } | { global: null; error: string }
+
+export type RedactedCustomer = { email?: string | null; phone?: string | null }
+
+export type CallbackResult = { status: number; message: string }
+
+export type DashboardContext = { shop: string; admin: AdminClient }
+
+export type SiteSource = {
+  domainId: string
+  name: string | null
+  host: string
+  domain: string | null
+  dev: string | null
+  deployed: boolean
+}
+
+export type Connected = DashboardContext & { connection: QintoConnection; qinto: QintoAccount }

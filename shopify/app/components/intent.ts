@@ -1,7 +1,6 @@
-import type { Intent } from '../services/dashboard.types'
-import { isDestination } from '../services/dashboard.types'
-
-type Field = (key: string) => string | null
+import type { Intent } from '../services/types'
+import { isDestination } from '../services/types'
+import type { Field } from './types'
 
 const parsers: Record<Intent['intent'], (field: Field) => Intent | null> = {
   connect: () => ({ intent: 'connect' }),

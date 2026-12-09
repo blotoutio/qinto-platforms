@@ -1,6 +1,6 @@
 import { db } from '../../app/db/client'
 import { onboarding, pixelState, qintoConnections, qintoOauthStates, sessionTable, siteSelections, stores } from '../../app/db/schema'
-import type { AdminClient } from '../../app/shopify/admin'
+import type { AdminClient } from '../../app/shopify/types'
 
 export const SHOP = 'acme.myshopify.com'
 export const TEAM = '11111111-1111-4111-8111-111111111111'
@@ -77,8 +77,8 @@ export const happyAdmin = (overrides: Record<string, AdminHandler> = {}): FakeAd
     BlotoutWebPixel: () => ({ webPixel: { id: 'gid://shopify/WebPixel/1' } }),
     BlotoutWebPixelUpdate: () => ({ webPixelUpdate: { userErrors: [], webPixel: { id: 'gid://shopify/WebPixel/1' } } }),
     BlotoutAppInstallation: () => ({ currentAppInstallation: { id: 'gid://shopify/AppInstallation/9' } }),
-    BlotoutHostSet: () => ({ metafieldsSet: { userErrors: [] } }),
-    BlotoutHostDelete: () => ({ metafieldsDelete: { userErrors: [] } }),
+    BlotoutMetafieldsSet: () => ({ metafieldsSet: { userErrors: [] } }),
+    BlotoutMetafieldsDelete: () => ({ metafieldsDelete: { userErrors: [] } }),
     BlotoutShopDomain: () => ({ shop: { primaryDomain: { url: 'https://shop.acme.com' } } }),
     BlotoutShopHosts: () => ({ shop: { myshopifyDomain: 'acme.myshopify.com', primaryDomain: { host: 'www.acme.co.uk' } } }),
     ...overrides

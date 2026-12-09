@@ -1,4 +1,5 @@
 import { QINTO_TIMEOUT_MS, qintoConfig } from './config'
+import type { DeleteOutcome, QintoMe, QintoSite, QintoSiteDns, QintoTeam, SiteOrigins, SiteRef, SiteSettings } from './types'
 
 export class QintoApiError extends Error {
   readonly status: number
@@ -33,28 +34,6 @@ const qintoApi = async <T>(token: string, path: string, init?: { method: string;
   return body as T
 }
 
-type QintoTeam = { teamId: string; name: string | null }
-
-export type QintoSite = {
-  domainId: string
-  name: string | null
-  domain: string
-  rootDomain: string
-  status: 'pending' | 'active'
-  developmentUrl: string | null
-  deliveryMode: 'domain' | 'development_url'
-}
-
-type QintoMe = { user: { userId: string; email: string } | null }
-
-type QintoDnsRecord = { type: string; name: string; value: string }
-
-export type QintoSiteDns = { records: QintoDnsRecord[]; valid: boolean; required: boolean }
-
-export type SiteOrigins = { originCheck: boolean; allowedOrigins: string[] }
-
-export type SiteRef = { teamId: string; domainId: string }
-
 const sitePath = (site: SiteRef): string => `/teams/${site.teamId}/domains/${site.domainId}`
 
 export const getMe = (token: string): Promise<QintoMe> => qintoApi<QintoMe>(token, '/me')
@@ -81,16 +60,12 @@ export const getSiteSnippet = (token: string, site: SiteRef): Promise<{ host: st
 export const getSiteOrigins = (token: string, site: SiteRef): Promise<SiteOrigins> =>
   qintoApi<SiteOrigins>(token, `${sitePath(site)}/origins`)
 
-export type SiteSettings = { tagGlobal: string | null; fallbackCookie: string | null; autoCapture: { pageLoad: boolean } }
-
 export const getSiteSettings = async (token: string, site: SiteRef): Promise<SiteSettings> =>
   (await qintoApi<{ settings: SiteSettings }>(token, `${sitePath(site)}/settings`)).settings
 
 export const updateSiteSettings = async (token: string, site: SiteRef, body: Partial<SiteSettings>): Promise<void> => {
   await qintoApi(token, `${sitePath(site)}/settings`, { method: 'PATCH', body })
 }
-
-type DeleteOutcome = { status: 'ok' } | { status: 'failed'; error: string }
 
 /** Erases the whole person behind each value, on this site and every site sharing its visitor data. */
 export const deleteVisitorData = async (token: string, site: SiteRef, values: string[], reference: string): Promise<DeleteOutcome[]> => {

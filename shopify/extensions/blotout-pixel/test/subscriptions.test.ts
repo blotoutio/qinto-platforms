@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { QintoClient } from '../src/client'
 import { identitySender } from '../src/identity'
-import type { Analytics } from '../src/subscriptions'
 import { subscribeAll } from '../src/subscriptions'
+import type { Analytics, QintoClient } from '../src/types'
 import { checkout, line, ORIGIN, variant } from './fixtures'
 
 type ShopifyEvent<T> = Parameters<Parameters<Analytics['subscribe']>[1]>[0] & { data: T }

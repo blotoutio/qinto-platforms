@@ -1,10 +1,10 @@
-import type { DashboardState } from '../services/dashboard.types'
+import type { DashboardState } from '../services/types'
 import { ChooseScreen } from './choose-screen'
 import { ConnectScreen } from './connect-screen'
 import { DeployScreen } from './deploy-screen'
 import { HelpCard } from './help-card'
 import { ReadyAside, ReadyScreen } from './ready-screen'
-import type { ReadyState } from './setup-steps'
+import type { ReadyState } from './types'
 import { UnavailableScreen } from './unavailable-screen'
 import { useEmbedEnabled } from './use-embed-enabled'
 

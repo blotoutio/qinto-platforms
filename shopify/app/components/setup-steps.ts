@@ -1,17 +1,5 @@
-import type { DashboardState, Intent, Tracking } from '../services/dashboard.types'
-
-export type ReadyState = Extract<DashboardState, { step: 'ready' }>
-
-export type StepAction = { label: string } & ({ intent: Intent } | { href: string; target: '_top' | '_blank' })
-
-type SetupItem = { title: string; details: string; done: boolean; action?: StepAction }
-
-type NextStep = {
-  heading: string
-  body: string
-  tone: 'success' | 'warning' | 'critical'
-  action?: StepAction
-}
+import type { Tracking } from '../services/types'
+import type { NextStep, ReadyState, SetupItem, StepAction } from './types'
 
 const TURN_ON_PIXEL: StepAction = { label: 'Turn on', intent: { intent: 'tracking', enabled: true } }
 const CHECK_AGAIN: StepAction = { label: 'Check again', intent: { intent: 'refresh' } }

@@ -1,17 +1,8 @@
-import type { CartLine, Checkout, Context, ProductVariant, SearchResult } from '@shopify/web-pixels-extension'
+import type { CartLine, Checkout, ProductVariant, SearchResult } from '@shopify/web-pixels-extension'
 
-import type { QintoClient } from './client'
-import type { Identify } from './identity'
 import { cartLine, checkoutTotals, checkoutTraits, purchase, search, viewContent, withCartCheckout } from './mapping'
-import type { Page } from './tag'
 import { pageOf } from './tag'
-
-type ShopifyEvent<T> = { clientId?: string; context: Context; data: T }
-
-// Shopify types `subscribe` against a loose CustomEvent fallback; start.ts narrows it to this.
-export type Analytics = { subscribe: <T>(name: string, callback: (event: ShopifyEvent<T>) => void) => unknown }
-
-type PageAccess = { readCart: () => Promise<string>; observe: (page: Page) => void }
+import type { Analytics, Identify, PageAccess, QintoClient } from './types'
 
 export const subscribeAll = (analytics: Analytics, qinto: QintoClient, identify: Identify, { readCart, observe }: PageAccess): void => {
   const on = <T>(name: string, handle: (data: T, origin: string, href: string) => void): void => {

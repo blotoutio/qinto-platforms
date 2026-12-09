@@ -2,8 +2,7 @@ import { deleteShopData, findSelection } from '../db/queries/shop'
 import { deleteVisitorData, QintoApiError } from '../qinto/client'
 import { loadConnection, QintoGrantRevokedError, QintoNotConnectedError, revokeStoredGrant } from '../qinto/connection-store'
 import { QintoOauthError } from '../qinto/oauth'
-
-export type RedactedCustomer = { email?: string | null; phone?: string | null }
+import type { RedactedCustomer } from './types'
 
 export const forgetShop = async (shop: string): Promise<void> => {
   await revokeStoredGrant(shop)

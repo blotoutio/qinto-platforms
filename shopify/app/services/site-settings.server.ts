@@ -1,14 +1,13 @@
-import type { SiteRef, SiteSettings } from '../qinto/client'
 import { getSiteSettings, updateSiteSettings } from '../qinto/client'
 import { loadConnection } from '../qinto/connection-store'
+import type { SiteRef, SiteSettings } from '../qinto/types'
+import type { SettingsSync } from './types'
 
 // The web pixel sends PageView itself; embed-only tracking would need Qinto's page load back on.
 const PAGE_LOAD_CAPTURE = false
 const FALLBACK_COOKIE = 'tag_client_id'
 const DEFAULT_GLOBAL = 'qinto'
 const JS_IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/
-
-type SettingsSync = { global: string; error: null } | { global: null; error: string }
 
 const wantedChanges = (settings: SiteSettings): Partial<SiteSettings> => ({
   ...(settings.autoCapture.pageLoad === PAGE_LOAD_CAPTURE ? {} : { autoCapture: { pageLoad: PAGE_LOAD_CAPTURE } }),

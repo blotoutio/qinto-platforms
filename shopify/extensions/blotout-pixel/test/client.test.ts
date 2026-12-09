@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createClient } from '../src/client'
-import type { Qinto } from '../src/tag'
+import type { Qinto } from '../src/types'
 
 const fakeQinto = (fail: string[] = []) => {
   const calls: [string, unknown[]][] = []

@@ -31,12 +31,12 @@ runs:
       run: git check-ref-format "refs/tags/$TAG" || { echo "::error::$TAG is not a valid tag name"; exit 1; }
 
     - name: Setup pnpm
-      uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      uses: pnpm/action-setup@v4
       with:
         package_json_file: shopify/package.json
 
     - name: Setup node
-      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      uses: actions/setup-node@v6
       with:
         node-version: 24
         cache: pnpm
@@ -91,7 +91,7 @@ runs:
     # Runs before the deploy, so the live Worker briefly runs against the new schema. Migrations
     # must therefore be additive.
     - name: Apply D1 migrations
-      uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
+      uses: cloudflare/wrangler-action@v3
       with:
         accountId: ${{ inputs.cloudflare-account-id }}
         apiToken: ${{ inputs.cloudflare-api-token }}
@@ -102,7 +102,7 @@ runs:
 
     # No --config or --env: wrangler follows .wrangler/deploy/config.json to the built config.
     - name: Wrangler deploy
-      uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
+      uses: cloudflare/wrangler-action@v3
       with:
         accountId: ${{ inputs.cloudflare-account-id }}
         apiToken: ${{ inputs.cloudflare-api-token }}

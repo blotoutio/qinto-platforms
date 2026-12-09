@@ -2,10 +2,10 @@ import { AccountCard } from './account-card'
 import { DestinationCard } from './destination-card'
 import { HelpCard } from './help-card'
 import { SetupChecklist } from './setup-checklist'
-import type { ReadyState } from './setup-steps'
 import { SiteCard } from './site-card'
 import { StatusHero } from './status-hero'
 import { TrackingCard } from './tracking-card'
+import type { ReadyState } from './types'
 
 type Props = { state: ReadyState }
 

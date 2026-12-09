@@ -1,13 +1,4 @@
-import type { ConsentCategories } from './consent'
-import type { Properties, Traits } from './mapping'
-import type { Qinto } from './tag'
-
-export type QintoClient = {
-  track: (event: string, properties: Properties | Promise<Properties>) => void
-  identify: (traits: Traits) => void
-  alias: (id: string) => void
-  consent: (categories: ConsentCategories) => void
-}
+import type { Qinto, QintoClient } from './types'
 
 // One chain: each call waits for the one before it, so consent lands first and customer details before their event.
 export const createClient = (qinto: Qinto): QintoClient => {
