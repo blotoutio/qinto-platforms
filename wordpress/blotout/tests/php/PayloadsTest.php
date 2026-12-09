@@ -43,7 +43,7 @@ final class PayloadsTest extends TestCase {
 		Functions\when( 'taxonomy_exists' )->justReturn( true );
 		Functions\when( 'get_the_terms' )->alias(
 			static function ( $id, $taxonomy ) {
-				return 'product_cat' === $taxonomy ? array( (object) array( 'name' => 'Tops' ), (object) array( 'name' => 'Sale' ) ) : array( (object) array( 'name' => 'Acme' ) );
+				return 'product_cat' === $taxonomy ? array( (object) array( 'term_id' => 20, 'name' => 'Tops' ), (object) array( 'term_id' => 21, 'name' => 'Sale' ) ) : array( (object) array( 'term_id' => 30, 'name' => 'Acme' ) );
 			}
 		);
 		Functions\when( 'wp_list_pluck' )->alias(
@@ -61,6 +61,33 @@ final class PayloadsTest extends TestCase {
 
 		$this->assertSame( 'Tops,Sale', $content['category'] );
 		$this->assertSame( 'Acme', $content['brand'] );
+	}
+
+	public function test_the_default_category_is_left_out_whatever_its_name(): void {
+		$this->options['default_product_cat'] = '15';
+		$categories                           = array();
+		Functions\when( 'taxonomy_exists' )->justReturn( true );
+		Functions\when( 'get_the_terms' )->alias(
+			static function ( $id, $taxonomy ) use ( &$categories ) {
+				return 'product_cat' === $taxonomy ? $categories : false;
+			}
+		);
+		Functions\when( 'wp_list_pluck' )->alias(
+			static function ( $list, $field ) {
+				return array_map(
+					static function ( $item ) use ( $field ) {
+						return $item->$field;
+					},
+					$list
+				);
+			}
+		);
+
+		$categories = array( (object) array( 'term_id' => 15, 'name' => 'Sin categorizar' ), (object) array( 'term_id' => 20, 'name' => 'Tops' ) );
+		$this->assertSame( 'Tops', Payloads::content( new \FakeProduct( 5, 10 ), 1, 10.0 )['category'] );
+
+		$categories = array( (object) array( 'term_id' => 15, 'name' => 'Uncategorized' ) );
+		$this->assertArrayNotHasKey( 'category', Payloads::content( new \FakeProduct( 5, 10 ), 1, 10.0 ) );
 	}
 
 	public function test_line_value_is_quantity_times_unit(): void {

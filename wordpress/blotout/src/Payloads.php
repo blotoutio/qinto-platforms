@@ -142,14 +142,25 @@ final class Payloads {
 
 	/**
 	 * Term names joined by commas, or '' when the taxonomy does not exist.
+	 * Leaves out WooCommerce's default category ("Uncategorized", whatever it is called on this store).
 	 *
 	 * @param int    $product_id Product id.
 	 * @param string $taxonomy   Taxonomy.
 	 */
 	public static function terms( int $product_id, string $taxonomy ): string {
 		$terms = taxonomy_exists( $taxonomy ) ? get_the_terms( $product_id, $taxonomy ) : false;
+		if ( ! is_array( $terms ) ) {
+			return '';
+		}
+		$default_category_id = 'product_cat' === $taxonomy ? (int) get_option( 'default_product_cat', 0 ) : 0;
+		$named_terms         = array_filter(
+			$terms,
+			static function ( $term ) use ( $default_category_id ): bool {
+				return (int) $term->term_id !== $default_category_id;
+			}
+		);
 
-		return is_array( $terms ) ? implode( ',', wp_list_pluck( $terms, 'name' ) ) : '';
+		return implode( ',', wp_list_pluck( $named_terms, 'name' ) );
 	}
 
 	/**
