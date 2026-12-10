@@ -31,17 +31,25 @@ final class Snippet {
 		if ( '' === $host ) {
 			return;
 		}
-		$loader            = self::js( $host );
-		$waits_for_consent = Options::consent() && function_exists( 'wp_has_consent' );
-		wp_print_inline_script_tag( $waits_for_consent ? 'window.blotoutLoadQinto=function(){' . $loader . '};' : $loader );
+		$loader = self::js( $host );
+		wp_print_inline_script_tag( self::waits_for_consent() ? 'window.blotoutLoadQinto=function(){' . $loader . '};' : $loader );
 	}
 
-	/** Prints the header script. */
+	/** Prints the header script; while waiting for consent, as text that `blotout-core.js` runs as a script once marketing is allowed. */
 	public static function header_script(): void {
 		$script = trim( Options::header_script() );
-		if ( '' !== $script ) {
-			wp_print_inline_script_tag( $script );
+		if ( '' === $script ) {
+			return;
 		}
+		if ( self::waits_for_consent() ) {
+			$script = 'window.blotoutHeaderScript=' . wp_json_encode( $script, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP ) . ';';
+		}
+		wp_print_inline_script_tag( $script );
+	}
+
+	/** Whether the store waits for marketing consent behind a WP Consent API plugin. */
+	private static function waits_for_consent(): bool {
+		return Options::consent() && function_exists( 'wp_has_consent' );
 	}
 
 	/**

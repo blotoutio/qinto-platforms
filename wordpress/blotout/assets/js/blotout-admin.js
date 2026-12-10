@@ -16,7 +16,6 @@
   const statusBadge = document.getElementById('blotout-badge')
   const trackingSwitch = document.getElementById('blotout-enabled')
   const trackingLabel = document.getElementById('blotout-enabled-label')
-  const turnOffDialog = document.getElementById('blotout-off')
 
   function showCheckResult(reachable, message) {
     checkResult.className = 'blotout-check ' + (reachable ? 'is-ok' : 'is-bad')
@@ -60,35 +59,7 @@
     trackingLabel.textContent = trackingSwitch.checked ? settings.i18n.on : settings.i18n.off
   }
 
-  function keepTrackingOn() {
-    trackingSwitch.checked = true
-    updateTrackingLabel()
-  }
-
   checkButton.addEventListener('click', checkConnection)
-  // A saved domain is checked on open, so one that stopped answering shows without a click.
-  if (statusBadge.classList.contains('blotout-badge--ok')) {
-    checkConnection()
-  }
-
-  // Turning Tracking off asks first; Cancel (or Escape) keeps it on.
-  trackingSwitch.addEventListener('change', function () {
-    updateTrackingLabel()
-    if (!trackingSwitch.checked && turnOffDialog && turnOffDialog.showModal) {
-      turnOffDialog.showModal()
-    }
-  })
-  if (turnOffDialog) {
-    turnOffDialog.addEventListener('click', function (event) {
-      const choice = event.target && event.target.value
-      if (choice === 'cancel') {
-        keepTrackingOn()
-      }
-      if (choice === 'cancel' || choice === 'off') {
-        updateTrackingLabel()
-        turnOffDialog.close()
-      }
-    })
-    turnOffDialog.addEventListener('cancel', keepTrackingOn)
-  }
+  // Tracking changes only on Save, so the switch just updates its label.
+  trackingSwitch.addEventListener('change', updateTrackingLabel)
 })()

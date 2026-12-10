@@ -657,6 +657,31 @@ describe('WP Consent API', () => {
     expect(t.fetchCalls.length).toBe(1)
   })
 
+  it('adds the header script to <head> only once marketing is allowed', async () => {
+    const allowed = { value: false }
+    const qinto = qintoMock()
+    const added = []
+    const t = load({
+      noQinto: true,
+      qinto,
+      before: (w) => {
+        gated(allowed, qinto)(w)
+        w.blotoutHeaderScript = 'var dataLayer = [];'
+        const append = w.document.head.appendChild.bind(w.document.head)
+        w.document.head.appendChild = (node) => { added.push(node); return append(node) }
+      },
+    })
+    await flush()
+    expect(added).toEqual([])
+
+    allowed.value = true
+    t.d.dispatchEvent(new t.w.CustomEvent('wp_listen_for_consent_change', { detail: { marketing: 'allow' } }))
+    await flush()
+    const scripts = added.filter((node) => node.tagName === 'SCRIPT')
+    expect(scripts.map((node) => node.text)).toEqual(['var dataLayer = [];'])
+    expect(t.w.blotoutHeaderScript).toBeNull()
+  })
+
   it('starts at once when marketing is already allowed', async () => {
     const qinto = qintoMock()
     const t = load({ config: cfg({ events: [pe('Search', {})] }), noQinto: true, qinto, before: gated({ value: true }, qinto) })

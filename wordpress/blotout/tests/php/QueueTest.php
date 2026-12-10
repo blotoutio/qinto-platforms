@@ -9,16 +9,28 @@ use Brain\Monkey\Functions;
 
 final class QueueTest extends TestCase {
 
-	public function test_drain_returns_session_leftovers_then_clears_them(): void {
-		$this->session->set( Queue::SESSION_KEY, array( array( 'id' => 'aaaa1111', 'name' => 'AddToCart', 'properties' => array() ) ) );
+	public function test_drain_returns_stored_leftovers_then_clears_them(): void {
+		$this->store_queue( array( array( 'id' => 'aaaa1111', 'name' => 'AddToCart', 'properties' => array() ) ) );
 		$queue = new Queue();
 		$queue->push( 'RemoveFromCart', array() );
 
 		$this->assertTrue( $queue->has( 0 ) );
 		$this->assertSame( array( 'AddToCart', 'RemoveFromCart' ), array_column( $queue->drain( 0 )['events'], 'name' ) );
 		$queue->save();
-		$this->assertNull( $this->session->get( Queue::SESSION_KEY ) );
+		$this->assertNull( $this->stored_queue() );
 		$this->assertFalse( $queue->has( 0 ) );
+	}
+
+	public function test_never_writes_the_woocommerce_session_so_it_cannot_put_back_an_old_cart(): void {
+		$queue = new Queue();
+		$queue->push( 'AddToCart', array() );
+		$queue->save();
+		$this->assertCount( 1, $this->stored_queue() );
+
+		$queue->drain( 0 );
+		$queue->save();
+
+		$this->assertSame( array(), $this->session->data );
 	}
 
 	public function test_identity_waits_in_user_meta_for_that_user(): void {

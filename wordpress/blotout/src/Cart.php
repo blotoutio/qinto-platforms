@@ -107,7 +107,7 @@ final class Cart {
 		return $this->queue->drain( $user_id );
 	}
 
-	/** Last chance: diff and keep leftovers in the session. */
+	/** Last chance: diff and keep leftovers for this shopper. */
 	public function shutdown(): void {
 		$this->pending();
 		$this->queue->save();

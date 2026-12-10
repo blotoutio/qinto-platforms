@@ -120,7 +120,7 @@ final class CartTest extends TestCase {
 		$this->assertSame( array(), $this->events() );
 	}
 
-	public function test_shutdown_keeps_leftovers_in_an_existing_session_capped(): void {
+	public function test_shutdown_keeps_leftovers_for_a_shopper_with_a_session_capped(): void {
 		$this->diff->snapshot( $this->cart );
 		for ( $i = 1; $i <= 25; $i++ ) {
 			$this->cart->set( new \FakeProduct( $i, 1 ), 1 );
@@ -128,7 +128,7 @@ final class CartTest extends TestCase {
 		}
 		$this->diff->shutdown();
 
-		$stored = $this->session->get( Queue::SESSION_KEY );
+		$stored = $this->stored_queue();
 		$this->assertCount( 20, $stored );
 		$this->assertSame( '6', $stored[0]['properties']['contents'][0]['id'] );
 	}
@@ -142,6 +142,7 @@ final class CartTest extends TestCase {
 		$diff->shutdown();
 
 		$this->assertSame( array(), $this->session->data );
+		$this->assertSame( array(), $this->transients );
 	}
 
 	public function test_fragments_carry_events_only_on_a_jquery_wc_ajax_request(): void {
@@ -185,7 +186,7 @@ final class CartTest extends TestCase {
 		$this->assertSame( 'AddToCart', $first[0]['name'] );
 		$this->assertSame( $first, $registered['data_callback']()['events'] );
 		$this->diff->shutdown();
-		$this->assertSame( $first, $this->session->get( Queue::SESSION_KEY ) );
+		$this->assertSame( $first, $this->stored_queue() );
 		$this->assertSame( $first, $this->queue->drain( 0 )['events'] );
 		$this->assertArrayHasKey( 'blotout_pending_identity', $this->meta[7] );
 	}

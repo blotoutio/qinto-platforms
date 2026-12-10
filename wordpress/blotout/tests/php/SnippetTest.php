@@ -66,4 +66,18 @@ final class SnippetTest extends TestCase {
 		$this->options['blotout_consent'] = '0';
 		$this->assertSame( $plain . "\n", $this->printed( array( Snippet::class, 'loader' ) ) );
 	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_header_script_waits_as_text_behind_a_consent_api_unless_switched_off(): void {
+		Functions\when( 'wp_has_consent' )->justReturn( false );
+		$this->options['blotout_header_script'] = 'var a = "x/y" && 1 < 2;';
+
+		$this->assertSame( "<script>\nwindow.blotoutHeaderScript=\"var a = \\\"x/y\\\" \\u0026\\u0026 1 \\u003C 2;\";\n</script>\n", $this->printed( array( Snippet::class, 'header_script' ) ) );
+
+		$this->options['blotout_consent'] = '0';
+		$this->assertSame( "<script>\nvar a = \"x/y\" && 1 < 2;\n</script>\n", $this->printed( array( Snippet::class, 'header_script' ) ) );
+	}
 }

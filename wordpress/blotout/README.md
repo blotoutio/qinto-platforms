@@ -13,7 +13,7 @@ The wordpress.org plugin `blotout`. It sends WordPress and WooCommerce events to
 | `src/Storefront/Page.php` | What a page carries: its own events, and this visitor's events, identity and order on no-cache pages only |
 | `src/Storefront/Scripts.php` | Loads each storefront script only where it is needed and prints the data it reads |
 | `src/Cart.php` | One cart diff per request becomes AddToCart / RemoveFromCart |
-| `src/Queue.php` | Events waiting for the browser, kept in the existing Woo session (never starts one) |
+| `src/Queue.php` | Events waiting for the browser, kept in a transient per Woo session (never starts one, never writes Woo's session) |
 | `src/Rest/Sync.php` | `POST /wp-json/blotout/v1/sync`: same-origin only, sets `truid`, hands out the queue |
 | `src/Identity.php` | Sign-in, sign-up and email change: identify plus alias, on the next page |
 | `src/Payloads.php` | Woo products, carts and searches as Qinto standard-event properties |

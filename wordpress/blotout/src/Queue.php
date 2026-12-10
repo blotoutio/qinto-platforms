@@ -12,7 +12,9 @@ namespace Blotout;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Events live in memory, and leftovers in the WooCommerce session when one already exists. Never starts a session.
+ * Events live in memory, and leftovers in a transient named after the shopper's WooCommerce session, when one
+ * already exists. Never starts a session, and never writes WooCommerce's own session row: before Woo 11.4, saving
+ * that row writes the whole cart, so a /sync finishing after an add to cart would put the old cart back.
  *
  * The browser gets them the first way that applies:
  * 1. printed on a page that is not cached (`Storefront\Page::visitor_data`);
@@ -22,7 +24,8 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Queue {
 
-	const SESSION_KEY  = 'blotout_queue';
+	const STORE_PREFIX = 'blotout_queue_';
+	const STORE_TTL    = 172800; // 2 days.
 	const IDENTITY_KEY = 'blotout_pending_identity';
 	const MAX_EVENTS   = 20;
 
@@ -34,14 +37,14 @@ final class Queue {
 	private $events = array();
 
 	/**
-	 * Whether the copy in the WooCommerce session was read.
+	 * Whether the stored copy was read.
 	 *
 	 * @var bool
 	 */
 	private $loaded = false;
 
 	/**
-	 * Whether the copy in the WooCommerce session is out of date.
+	 * Whether the stored copy is out of date.
 	 *
 	 * @var bool
 	 */
@@ -104,12 +107,16 @@ final class Queue {
 		return $handed_out;
 	}
 
-	/** Stores leftovers in the existing session (before WooCommerce saves it at shutdown 20). */
+	/** Stores leftovers for this shopper, or clears them once handed out. */
 	public function save(): void {
 		$this->load();
-		$session = self::session();
-		if ( $this->needs_saving && $session ) {
-			$session->set( self::SESSION_KEY, array() === $this->events ? null : $this->events );
+		$key = self::store_key();
+		if ( $this->needs_saving && null !== $key ) {
+			if ( array() === $this->events ) {
+				delete_transient( $key );
+			} else {
+				set_transient( $key, $this->events, self::STORE_TTL );
+			}
 		}
 		$this->needs_saving = false;
 	}
@@ -148,22 +155,24 @@ final class Queue {
 		if ( $this->loaded ) {
 			return;
 		}
-		$session = self::session();
-		$stored  = $session ? $session->get( self::SESSION_KEY ) : null;
+		$key    = self::store_key();
+		$stored = null !== $key ? get_transient( $key ) : false;
 		if ( is_array( $stored ) ) {
 			$this->events = array_merge( $stored, $this->events );
 		}
 		// Without a session yet, look again later in the request: WooCommerce may start one.
-		$this->loaded = null !== $session || ! function_exists( 'WC' );
+		$this->loaded = null !== $key || ! function_exists( 'WC' );
 	}
 
-	/** The WooCommerce session, only when the visitor already has one. */
-	private static function session(): ?object {
+	/** This shopper's transient name, only when they already have a WooCommerce session. */
+	private static function store_key(): ?string {
 		$woocommerce = function_exists( 'WC' ) ? WC() : null;
-		if ( ! $woocommerce || ! isset( $woocommerce->session ) || ! is_object( $woocommerce->session ) ) {
+		$session     = $woocommerce && isset( $woocommerce->session ) && is_object( $woocommerce->session ) ? $woocommerce->session : null;
+		if ( ! $session || ! $session->has_session() || ! method_exists( $session, 'get_customer_id' ) ) {
 			return null;
 		}
+		$customer_id = (string) $session->get_customer_id();
 
-		return $woocommerce->session->has_session() ? $woocommerce->session : null;
+		return '' === $customer_id ? null : self::STORE_PREFIX . md5( $customer_id );
 	}
 }

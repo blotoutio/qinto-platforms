@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Blotout\Tests;
 
+use Blotout\Queue;
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase as Base;
@@ -30,6 +31,9 @@ abstract class TestCase extends Base {
 	/** @var \FakeSession */
 	protected $session;
 
+	/** @var array<string,mixed> */
+	protected $transients = array();
+
 	protected function setUp(): void {
 		parent::setUp();
 		Monkey\setUp();
@@ -38,6 +42,7 @@ abstract class TestCase extends Base {
 		$this->errors  = array();
 		$this->cart    = new \FakeCart();
 		$this->session = new \FakeSession();
+		$this->transients = array();
 		$_SERVER       = array();
 		$_COOKIE       = array();
 		$_GET          = array();
@@ -76,6 +81,23 @@ abstract class TestCase extends Base {
 				$had = isset( $this->meta[ $id ][ $key ] );
 				unset( $this->meta[ $id ][ $key ] );
 				return $had;
+			}
+		);
+		Functions\when( 'get_transient' )->alias(
+			function ( $key ) {
+				return $this->transients[ $key ] ?? false;
+			}
+		);
+		Functions\when( 'set_transient' )->alias(
+			function ( $key, $value ) {
+				$this->transients[ $key ] = $value;
+				return true;
+			}
+		);
+		Functions\when( 'delete_transient' )->alias(
+			function ( $key ) {
+				unset( $this->transients[ $key ] );
+				return true;
 			}
 		);
 		Functions\when( 'sanitize_text_field' )->returnArg();
@@ -158,5 +180,15 @@ abstract class TestCase extends Base {
 		ob_start();
 		$render();
 		return (string) ob_get_clean();
+	}
+
+	/** The queue stored for the fake shopper `guest-1`, or null. */
+	protected function stored_queue() {
+		return $this->transients[ Queue::STORE_PREFIX . md5( 'guest-1' ) ] ?? null;
+	}
+
+	/** Stores a queue for the fake shopper `guest-1`. */
+	protected function store_queue( array $events ): void {
+		$this->transients[ Queue::STORE_PREFIX . md5( 'guest-1' ) ] = $events;
 	}
 }

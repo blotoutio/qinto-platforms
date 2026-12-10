@@ -38,23 +38,14 @@ final class Sync {
 	private $cart;
 
 	/**
-	 * Sets a cookie; `setcookie` outside tests.
+	 * Takes the queue and the cart diff.
 	 *
-	 * @var callable
+	 * @param Queue     $queue Event queue.
+	 * @param Cart|null $cart  Cart diff.
 	 */
-	private $set_cookie;
-
-	/**
-	 * Takes the queue, the cart diff and the cookie setter.
-	 *
-	 * @param Queue         $queue      Event queue.
-	 * @param Cart|null     $cart       Cart diff.
-	 * @param callable|null $set_cookie Cookie setter.
-	 */
-	public function __construct( Queue $queue, ?Cart $cart, ?callable $set_cookie = null ) {
-		$this->queue      = $queue;
-		$this->cart       = $cart;
-		$this->set_cookie = $set_cookie ?? 'setcookie';
+	public function __construct( Queue $queue, ?Cart $cart ) {
+		$this->queue = $queue;
+		$this->cart  = $cart;
 	}
 
 	/** Registers the route. */
@@ -182,9 +173,7 @@ final class Sync {
 		}
 		$current_id = isset( $_COOKIE[ Cookie::NAME ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ Cookie::NAME ] ) ) : '';
 		$visitor_id = Cookie::is_valid( $current_id ) ? $current_id : wp_generate_uuid4();
-		$host       = Request::host();
-		$domain     = apply_filters( 'blotout_cookie_domain', Cookie::domain_for( $host, Options::domain() ), $host );
-		$options    = Cookie::options( is_string( $domain ) ? $domain : '', is_ssl() );
-		call_user_func( $this->set_cookie, Cookie::NAME, $visitor_id, $options );
+		$domain     = Cookie::domain_for( Request::host(), Options::domain() ) ?? '';
+		setcookie( Cookie::NAME, $visitor_id, Cookie::options( $domain, is_ssl() ) );
 	}
 }

@@ -108,6 +108,7 @@ class FakeSession {
 		$this->active = $active;
 	}
 	public function has_session() { return $this->active; }
+	public function get_customer_id() { return 'guest-1'; }
 	public function get( $key ) { return $this->data[ $key ] ?? null; }
 	public function set( $key, $value ) { $this->data[ $key ] = $value; }
 }

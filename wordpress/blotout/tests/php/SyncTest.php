@@ -6,7 +6,6 @@ namespace Blotout\Tests;
 use Blotout\Cart;
 use Blotout\Queue;
 use Blotout\Rest\Sync;
-use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 
 final class SyncTest extends TestCase {
@@ -31,6 +30,12 @@ final class SyncTest extends TestCase {
 		Functions\when( 'wp_generate_uuid4' )->justReturn( '3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b' );
 		Functions\when( 'sanitize_text_field' )->returnArg();
 		Functions\when( 'wp_unslash' )->returnArg();
+		Functions\when( 'setcookie' )->alias(
+			function ( ...$args ) {
+				$this->cookies[] = $args;
+				return true;
+			}
+		);
 		Functions\when( 'wc_load_cart' )->alias(
 			function () {
 				$this->loaded = true;
@@ -41,13 +46,7 @@ final class SyncTest extends TestCase {
 	private function sync( ?Cart $cart = null, ?Queue $queue = null ): Sync {
 		$queue = $queue ?? new Queue();
 
-		return new Sync(
-			$queue,
-			$cart,
-			function ( ...$args ) {
-				$this->cookies[] = $args;
-			}
-		);
+		return new Sync( $queue, $cart );
 	}
 
 	public function same_origin_cases(): array {
@@ -128,14 +127,10 @@ final class SyncTest extends TestCase {
 		$this->assertSame( '3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b', $this->cookies[0][1] );
 	}
 
-	public function test_host_only_when_the_store_and_first_party_domain_differ_and_filterable(): void {
+	public function test_host_only_when_the_store_and_first_party_domain_differ(): void {
 		$this->configure( 'abc.dev.qinto.tech' );
 		$this->sync()->handle( new \WP_REST_Request( array( 'sec_fetch_site' => 'same-origin' ) ) );
 		$this->assertSame( '', $this->cookies[0][2]['domain'] );
-
-		Filters\expectApplied( 'blotout_cookie_domain' )->once()->with( null, 'shop.example.com' )->andReturn( '.example.com' );
-		$this->sync()->handle( new \WP_REST_Request( array( 'sec_fetch_site' => 'same-origin' ) ) );
-		$this->assertSame( '.example.com', $this->cookies[1][2]['domain'] );
 	}
 
 	public function test_signed_in_user_gets_their_identity_and_session_events(): void {
@@ -147,7 +142,7 @@ final class SyncTest extends TestCase {
 			}
 		);
 		Queue::remember_identity( 42, array( 'traits' => array( 'email' => 'ana@example.com' ), 'alias' => array( 'ana@example.com', 'wp:42' ) ) );
-		$this->session->set( Queue::SESSION_KEY, array( array( 'id' => 'aaaa1111', 'name' => 'AddToCart', 'properties' => array() ) ) );
+		$this->store_queue( array( array( 'id' => 'aaaa1111', 'name' => 'AddToCart', 'properties' => array() ) ) );
 		$queue = new Queue();
 
 		$response = $this->sync( new Cart( $queue ), $queue )->handle( new \WP_REST_Request( array( 'sec_fetch_site' => 'same-origin' ) ) );

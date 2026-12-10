@@ -208,7 +208,8 @@
     }
   }
 
-  // Consent: with a WP Consent API plugin, PHP wraps Qinto's loader in window.blotoutLoadQinto.
+  // Consent: with a WP Consent API plugin, PHP wraps Qinto's loader in window.blotoutLoadQinto
+  // and keeps the header script as text in window.blotoutHeaderScript.
   // Then nothing loads and no feature starts until the visitor allows marketing.
   const waitingFeatures = []
   let started = false
@@ -231,6 +232,13 @@
       const loadQinto = window.blotoutLoadQinto
       window.blotoutLoadQinto = null
       loadQinto()
+    }
+    // A real <script>, so the header script's top-level names stay global.
+    if (typeof window.blotoutHeaderScript === 'string') {
+      const headerScript = document.createElement('script')
+      headerScript.text = window.blotoutHeaderScript
+      window.blotoutHeaderScript = null
+      document.head.appendChild(headerScript)
     }
     started = true
     waitingFeatures.splice(0).forEach(runFeature)

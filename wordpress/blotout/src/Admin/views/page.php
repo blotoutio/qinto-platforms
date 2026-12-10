@@ -121,13 +121,4 @@ $blotout_events  = array(
 	</table>
 	<p class="description"><?php esc_html_e( 'Customer details entered at checkout, at sign-up and on orders are linked to the visitor.', 'blotout' ); ?></p>
 	<p><?php esc_html_e( 'Need help?', 'blotout' ); ?> <a href="https://docs.blotout.io" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Blotout docs', 'blotout' ); ?></a></p>
-
-	<dialog id="blotout-off" class="blotout-dialog" aria-labelledby="blotout-off-title">
-		<h3 id="blotout-off-title"><?php esc_html_e( 'Turn tracking off?', 'blotout' ); ?></h3>
-		<p><?php esc_html_e( 'Your site stops sending events to Blotout straight away. Your domain is kept.', 'blotout' ); ?></p>
-		<p class="blotout-dialog__actions">
-			<button type="button" class="button" value="cancel"><?php esc_html_e( 'Cancel', 'blotout' ); ?></button>
-			<button type="button" class="button button-primary" value="off"><?php esc_html_e( 'Turn off', 'blotout' ); ?></button>
-		</p>
-	</dialog>
 </div>
