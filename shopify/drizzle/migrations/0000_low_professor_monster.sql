@@ -15,13 +15,10 @@ CREATE TABLE `pixel_state` (
 --> statement-breakpoint
 CREATE TABLE `qinto_connections` (
 	`shop` text PRIMARY KEY NOT NULL,
-	`qinto_user_id` text,
 	`qinto_user_email` text,
 	`access_token_enc` text NOT NULL,
 	`access_token_expires_at` integer NOT NULL,
 	`refresh_token_enc` text,
-	`scope` text NOT NULL,
-	`connected_at` integer NOT NULL,
 	`revoked_at` integer
 );
 --> statement-breakpoint
@@ -63,9 +60,4 @@ CREATE TABLE `site_selections` (
 	`delivery_host` text NOT NULL,
 	`using_development_url` integer NOT NULL,
 	`selected_at` integer NOT NULL
-);
---> statement-breakpoint
-CREATE TABLE `stores` (
-	`shop` text PRIMARY KEY NOT NULL,
-	`installed_at` integer NOT NULL
 );

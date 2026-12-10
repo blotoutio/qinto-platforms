@@ -24,14 +24,7 @@ const at = <S extends DashboardState['step']>(state: DashboardState, step: S): E
 const dashboard = (url = URL_) => getDashboard({ shop: SHOP, admin: happyAdmin(), url: new URL(url) })
 
 const connect = (expiresInMs = 36e5) =>
-  storeConnection(
-    SHOP,
-    { accessToken: 'qoa', refreshToken: 'qor', scope: 'profile', expiresAt: new Date(Date.now() + expiresInMs) },
-    {
-      userId: 'u1',
-      userEmail: 'ops@acme.com'
-    }
-  )
+  storeConnection(SHOP, { accessToken: 'qoa', refreshToken: 'qor', expiresAt: new Date(Date.now() + expiresInMs) }, 'ops@acme.com')
 
 const select = (usingDevelopmentUrl = false) =>
   saveSelection(SHOP, {
@@ -60,7 +53,6 @@ describe('getDashboard: connect', () => {
     const state = await getDashboard({ shop: SHOP, admin: happyAdmin(), url: new URL(URL_) })
 
     expect(state).toEqual({ step: 'connect', qinto: null })
-    expect(await env.DB.prepare('select shop from stores').first()).toEqual({ shop: SHOP })
   })
 
   it('asks to reconnect a revoked grant, and one whose refresh fails', async () => {

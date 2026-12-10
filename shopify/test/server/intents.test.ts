@@ -13,14 +13,7 @@ const SETTINGS_URL = `https://portal.qinto.test/team/${TEAM}/domain/${SITE}/sett
 let stub: FetchStub | undefined
 
 const connect = () =>
-  storeConnection(
-    SHOP,
-    { accessToken: 'qoa', refreshToken: 'qor', scope: 'profile', expiresAt: new Date(Date.now() + 36e5) },
-    {
-      userId: 'u1',
-      userEmail: 'ops@acme.com'
-    }
-  )
+  storeConnection(SHOP, { accessToken: 'qoa', refreshToken: 'qor', expiresAt: new Date(Date.now() + 36e5) }, 'ops@acme.com')
 
 const select = () =>
   saveSelection(SHOP, {
@@ -186,9 +179,14 @@ describe('select', () => {
     expect(await findPixelState(SHOP)).toMatchObject({ trackingEnabled: true, pushedEnabled: null })
   })
 
-  it('reports a full origins list without failing', async () => {
+  it('turns tracking on when Qinto refuses a full origins list', async () => {
     const full = Array.from({ length: 20 }, (_, index) => `https://${index}.example`)
-    stub = stubFetch(selectRoutes({ [`GET ${SITE_PATH}/origins`]: () => json({ originCheck: true, allowedOrigins: full }) }))
+    stub = stubFetch(
+      selectRoutes({
+        [`GET ${SITE_PATH}/origins`]: () => json({ originCheck: true, allowedOrigins: full }),
+        [`PATCH ${SITE_PATH}/origins`]: () => json({ error: 'invalid_input' }, 400)
+      })
+    )
 
     await expect(runIntent({ shop: SHOP, admin: happyAdmin() }, intent)).resolves.toEqual({ ok: true })
   })

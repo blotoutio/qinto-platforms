@@ -58,10 +58,6 @@ export type PushError = 'no_site' | 'shopify_rejected' | 'shopify_unavailable'
 
 export type PushResult = { pushed: true } | { pushed: false; error: PushError }
 
-export type OriginsState = 'allowed' | 'missing' | 'full' | 'check_off'
-
-export type OriginsStatus = { state: OriginsState; missing: string[] }
-
 export type SiteContext = { shop: string; admin: AdminClient; connection: QintoConnection }
 
 export type SettingsSync = { global: string; error: null } | { global: null; error: string }

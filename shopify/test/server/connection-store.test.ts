@@ -14,11 +14,10 @@ import { QintoOauthError } from '../../app/qinto/oauth'
 import type { FetchStub } from './helpers'
 import { json, resetDb, SHOP, stubFetch } from './helpers'
 
-const IDENTITY = { userId: 'u1', userEmail: 'ops@acme.com' }
+const EMAIL = 'ops@acme.com'
 const grant = (offsetMs: number, access = 'qoa_1', refresh: string | null = 'qor_1') => ({
   accessToken: access,
   refreshToken: refresh,
-  scope: 'profile',
   expiresAt: new Date(Date.now() + offsetMs)
 })
 const raw = async (column: string): Promise<unknown> =>
@@ -31,7 +30,7 @@ afterEach(() => stub?.restore())
 
 describe('storeConnection', () => {
   it('encrypts both tokens and clears a past revocation', async () => {
-    await storeConnection(SHOP, grant(36e5, 'qoa_plain', 'qor_plain'), IDENTITY)
+    await storeConnection(SHOP, grant(36e5, 'qoa_plain', 'qor_plain'), EMAIL)
 
     expect(String(await raw('access_token_enc'))).not.toContain('qoa_plain')
     expect(String(await raw('refresh_token_enc'))).not.toContain('qor_plain')
@@ -39,8 +38,8 @@ describe('storeConnection', () => {
   })
 
   it('stores no refresh ciphertext when none was granted', async () => {
-    await storeConnection(SHOP, grant(36e5, 'qoa', 'qor'), IDENTITY)
-    await storeConnection(SHOP, grant(36e5, 'qoa', null), IDENTITY)
+    await storeConnection(SHOP, grant(36e5, 'qoa', 'qor'), EMAIL)
+    await storeConnection(SHOP, grant(36e5, 'qoa', null), EMAIL)
 
     expect(await raw('refresh_token_enc')).toBeNull()
   })
@@ -51,21 +50,21 @@ describe('loadConnection', () => {
     await expect(loadConnection(SHOP)).rejects.toThrow(QintoNotConnectedError)
     await expect(findConnection(SHOP)).resolves.toBeUndefined()
 
-    await storeConnection(SHOP, grant(36e5), IDENTITY)
+    await storeConnection(SHOP, grant(36e5), EMAIL)
     await env.DB.prepare('update qinto_connections set revoked_at = 1').run()
     await expect(loadConnection(SHOP)).rejects.toThrow(QintoGrantRevokedError)
   })
 
   it('returns a live token without refreshing', async () => {
     stub = stubFetch({})
-    await storeConnection(SHOP, grant(36e5), IDENTITY)
+    await storeConnection(SHOP, grant(36e5), EMAIL)
 
-    await expect(loadConnection(SHOP)).resolves.toEqual({ shop: SHOP, accessToken: 'qoa_1', userId: 'u1', userEmail: 'ops@acme.com' })
+    await expect(loadConnection(SHOP)).resolves.toEqual({ shop: SHOP, accessToken: 'qoa_1' })
   })
 
   it('refreshes near expiry and keeps the refresh token when none comes back', async () => {
     stub = stubFetch({ 'POST /oauth/token': () => json({ access_token: 'qoa_2', expires_in: 3600 }) })
-    await storeConnection(SHOP, grant(1000), IDENTITY)
+    await storeConnection(SHOP, grant(1000), EMAIL)
 
     await expect(loadConnection(SHOP)).resolves.toMatchObject({ accessToken: 'qoa_2' })
     expect(new URLSearchParams(stub.calls[0]?.body).get('refresh_token')).toBe('qor_1')
@@ -74,7 +73,7 @@ describe('loadConnection', () => {
   })
 
   it('revokes when expired with nothing to refresh with', async () => {
-    await storeConnection(SHOP, grant(-1000, 'qoa', null), IDENTITY)
+    await storeConnection(SHOP, grant(-1000, 'qoa', null), EMAIL)
 
     await expect(loadConnection(SHOP)).rejects.toThrow(QintoGrantRevokedError)
     await expect(findConnection(SHOP)).resolves.toMatchObject({ revoked: true })
@@ -82,14 +81,14 @@ describe('loadConnection', () => {
 
   it('revokes when the refresh fails and nobody else renewed', async () => {
     stub = stubFetch({ 'POST /oauth/token': () => json({ error: 'invalid_grant' }, 400) })
-    await storeConnection(SHOP, grant(1000), IDENTITY)
+    await storeConnection(SHOP, grant(1000), EMAIL)
 
     await expect(loadConnection(SHOP)).rejects.toThrow(QintoGrantRevokedError)
     await expect(findConnection(SHOP)).resolves.toMatchObject({ revoked: true })
   })
 
   it('keeps the grant when Qinto or the network fails, so the merchant need not reconnect', async () => {
-    await storeConnection(SHOP, grant(1000), IDENTITY)
+    await storeConnection(SHOP, grant(1000), EMAIL)
     stub = stubFetch({ 'POST /oauth/token': () => json({ error: 'server_error' }, 503) })
     await expect(loadConnection(SHOP)).rejects.toThrow(QintoOauthError)
 
@@ -104,10 +103,10 @@ describe('loadConnection', () => {
   })
 
   it('uses the token a racing request stored instead of revoking', async () => {
-    await storeConnection(SHOP, grant(1000), IDENTITY)
+    await storeConnection(SHOP, grant(1000), EMAIL)
     stub = stubFetch({
       'POST /oauth/token': async () => {
-        await storeConnection(SHOP, grant(36e5, 'qoa_racer'), IDENTITY)
+        await storeConnection(SHOP, grant(36e5, 'qoa_racer'), EMAIL)
         return json({ error: 'invalid_grant' }, 400)
       }
     })
@@ -119,9 +118,9 @@ describe('loadConnection', () => {
 describe('revokeStoredGrant', () => {
   it('revokes the refresh token, or the access token without one', async () => {
     stub = stubFetch({ 'POST /oauth/revoke': () => new Response(null) })
-    await storeConnection(SHOP, grant(36e5), IDENTITY)
+    await storeConnection(SHOP, grant(36e5), EMAIL)
     await revokeStoredGrant(SHOP)
-    await storeConnection(SHOP, grant(36e5, 'qoa_only', null), IDENTITY)
+    await storeConnection(SHOP, grant(36e5, 'qoa_only', null), EMAIL)
     await env.DB.prepare('update qinto_connections set refresh_token_enc = null').run()
     await revokeStoredGrant(SHOP)
 
@@ -131,7 +130,7 @@ describe('revokeStoredGrant', () => {
   it('skips missing, revoked and undecryptable grants', async () => {
     stub = stubFetch({})
     await revokeStoredGrant(SHOP)
-    await storeConnection(SHOP, grant(36e5), IDENTITY)
+    await storeConnection(SHOP, grant(36e5), EMAIL)
     await env.DB.prepare(`update qinto_connections set refresh_token_enc = 'v1.x.y'`).run()
     await revokeStoredGrant(SHOP)
     await env.DB.prepare('update qinto_connections set revoked_at = 1').run()

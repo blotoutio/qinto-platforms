@@ -77,7 +77,6 @@ const postToken = async (form: Record<string, string>): Promise<QintoGrant> => {
   return {
     accessToken: body.access_token,
     refreshToken: body.refresh_token ?? null,
-    scope: body.scope ?? '',
     expiresAt: new Date(Date.now() + expiresInSeconds(body.expires_in) * 1000)
   }
 }

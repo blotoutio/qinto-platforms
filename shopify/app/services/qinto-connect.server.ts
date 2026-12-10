@@ -23,7 +23,7 @@ export const startConnect = async (shop: string): Promise<string> => {
 
 const saveGrant = async (shop: string, grant: QintoGrant): Promise<void> => {
   const me = await getMe(grant.accessToken)
-  await storeConnection(shop, grant, { userId: me.user?.userId ?? null, userEmail: me.user?.email ?? null })
+  await storeConnection(shop, grant, me.user?.email ?? null)
 }
 
 export const completeConnect = async (url: URL): Promise<CallbackResult> => {

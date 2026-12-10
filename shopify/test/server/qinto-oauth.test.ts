@@ -29,17 +29,17 @@ describe('qinto oauth', () => {
 
     const grant = await exchangeCode({ code: 'c', verifier: 'v', redirectUri: 'https://app.example.com/qinto/callback' })
 
-    expect(grant).toMatchObject({ accessToken: 'qoa', refreshToken: 'qor', scope: 'profile' })
+    expect(grant).toMatchObject({ accessToken: 'qoa', refreshToken: 'qor' })
     expect(grant.expiresAt.getTime()).toBeGreaterThan(Date.now())
     expect(stub.calls[0]?.auth).toBe(BASIC)
     expect(new URLSearchParams(stub.calls[0]?.body).get('code_verifier')).toBe('v')
   })
 
-  it('treats a missing refresh token and scope as absent, and a missing lifetime as an hour', async () => {
+  it('treats a missing refresh token as absent, and a missing lifetime as an hour', async () => {
     stub = stubFetch({ 'POST /oauth/token': () => json({ access_token: 'qoa2' }) })
 
     const grant = await refreshGrant('qor')
-    expect(grant).toMatchObject({ accessToken: 'qoa2', refreshToken: null, scope: '' })
+    expect(grant).toMatchObject({ accessToken: 'qoa2', refreshToken: null })
     expect(grant.expiresAt.getTime()).toBeGreaterThan(Date.now() + 3590_000)
   })
 

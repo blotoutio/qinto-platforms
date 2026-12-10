@@ -1,5 +1,5 @@
 import { db } from '../../app/db/client'
-import { onboarding, pixelState, qintoConnections, qintoOauthStates, sessionTable, siteSelections, stores } from '../../app/db/schema'
+import { onboarding, pixelState, qintoConnections, qintoOauthStates, sessionTable, siteSelections } from '../../app/db/schema'
 import type { AdminClient } from '../../app/shopify/types'
 
 export const SHOP = 'acme.myshopify.com'
@@ -10,7 +10,6 @@ export const QINTO = 'https://api.qinto.test'
 export const resetDb = async (): Promise<void> => {
   await db.batch([
     db.delete(sessionTable),
-    db.delete(stores),
     db.delete(qintoConnections),
     db.delete(qintoOauthStates),
     db.delete(siteSelections),

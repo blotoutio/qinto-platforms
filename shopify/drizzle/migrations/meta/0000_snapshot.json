@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "78ca753a-93cc-48f9-8ba8-cc62d471cee4",
+  "id": "5517d9d5-f422-4697-8275-e35479c2a467",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "onboarding": {
@@ -98,13 +98,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "qinto_user_id": {
-          "name": "qinto_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "qinto_user_email": {
           "name": "qinto_user_email",
           "type": "text",
@@ -131,20 +124,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false,
-          "autoincrement": false
-        },
-        "scope": {
-          "name": "scope",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "connected_at": {
-          "name": "connected_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
           "autoincrement": false
         },
         "revoked_at": {
@@ -398,30 +377,6 @@
         },
         "selected_at": {
           "name": "selected_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "stores": {
-      "name": "stores",
-      "columns": {
-        "shop": {
-          "name": "shop",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "installed_at": {
-          "name": "installed_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,

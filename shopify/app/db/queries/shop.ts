@@ -1,12 +1,8 @@
 import { eq } from 'drizzle-orm'
 
 import { db } from '../client'
-import { onboarding, pixelState, qintoConnections, qintoOauthStates, sessionTable, siteSelections, stores } from '../schema'
+import { onboarding, pixelState, qintoConnections, qintoOauthStates, sessionTable, siteSelections } from '../schema'
 import type { OnboardingRow, PixelStateRow, SelectionInput, SelectionRow } from './types'
-
-export const touchStore = async (shop: string): Promise<void> => {
-  await db.insert(stores).values({ shop }).onConflictDoNothing()
-}
 
 export const findSelection = async (shop: string): Promise<SelectionRow | undefined> => {
   const [row] = await db.select().from(siteSelections).where(eq(siteSelections.shop, shop)).limit(1)
@@ -67,7 +63,6 @@ export const deleteShopData = async (shop: string): Promise<void> => {
     db.delete(qintoOauthStates).where(eq(qintoOauthStates.shop, shop)),
     db.delete(siteSelections).where(eq(siteSelections.shop, shop)),
     db.delete(onboarding).where(eq(onboarding.shop, shop)),
-    db.delete(pixelState).where(eq(pixelState.shop, shop)),
-    db.delete(stores).where(eq(stores.shop, shop))
+    db.delete(pixelState).where(eq(pixelState.shop, shop))
   ])
 }

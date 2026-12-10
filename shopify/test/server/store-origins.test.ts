@@ -29,7 +29,7 @@ describe('ensureStoreOrigins', () => {
       [`PATCH ${ORIGINS}`]: (_request, body) => json(JSON.parse(body))
     })
 
-    await expect(ensureStoreOrigins('qoa', SITE_REF, ['https://acme.myshopify.com'])).resolves.toEqual({ state: 'allowed', missing: [] })
+    await ensureStoreOrigins('qoa', SITE_REF, ['https://acme.myshopify.com'])
     expect(JSON.parse(stub.calls[1]?.body ?? '')).toEqual({ allowedOrigins: ['https://mine.example', 'https://acme.myshopify.com'] })
   })
 
@@ -39,28 +39,22 @@ describe('ensureStoreOrigins', () => {
 
   it('treats the root domain and its subdomains as covered', async () => {
     current(['https://acme.myshopify.com'])
-    await expect(
-      ensureStoreOrigins('qoa', { ...SITE_REF, rootDomain: 'ACME.com' }, ['https://acme.myshopify.com', 'https://shop.acme.com'])
-    ).resolves.toEqual({
-      state: 'allowed',
-      missing: []
-    })
+    await ensureStoreOrigins('qoa', { ...SITE_REF, rootDomain: 'ACME.com' }, ['https://acme.myshopify.com', 'https://shop.acme.com'])
     expect(stub?.calls).toHaveLength(1)
   })
 
-  it('reports a list with no room instead of trimming it', async () => {
-    current(Array.from({ length: 20 }, (_, index) => `https://${index}.example`))
-    await expect(ensureStoreOrigins('qoa', { ...SITE_REF, rootDomain: '' }, ['https://acme.com'])).resolves.toEqual({
-      state: 'full',
-      missing: ['https://acme.com']
+  it('leaves a full list for Qinto to refuse', async () => {
+    stub = stubFetch({
+      [`GET ${ORIGINS}`]: () =>
+        json({ originCheck: true, allowedOrigins: Array.from({ length: 20 }, (_, index) => `https://${index}.example`) }),
+      [`PATCH ${ORIGINS}`]: () => json({ error: 'invalid_input' }, 400)
     })
-    expect(stub?.calls).toHaveLength(1)
+    await expect(ensureStoreOrigins('qoa', { ...SITE_REF, rootDomain: '' }, ['https://acme.com'])).rejects.toThrow()
   })
 
-  it('writes nothing when nothing is missing', async () => {
-    stub = stubFetch({ [`GET ${ORIGINS}`]: () => json({ originCheck: false, allowedOrigins: [] }) })
-
-    await expect(ensureStoreOrigins('qoa', SITE_REF, ['https://acme.myshopify.com'])).resolves.toMatchObject({ state: 'check_off' })
-    expect(stub.calls).toHaveLength(1)
+  it('writes nothing when the origin check is off', async () => {
+    current([], false)
+    await ensureStoreOrigins('qoa', SITE_REF, ['https://acme.myshopify.com'])
+    expect(stub?.calls).toHaveLength(1)
   })
 })

@@ -12,11 +12,7 @@ let stub: FetchStub | undefined
 
 beforeEach(async () => {
   await resetDb()
-  await storeConnection(
-    SHOP,
-    { accessToken: 'qoa', refreshToken: 'qor', scope: '', expiresAt: new Date(Date.now() + 36e5) },
-    { userId: null, userEmail: null }
-  )
+  await storeConnection(SHOP, { accessToken: 'qoa', refreshToken: 'qor', expiresAt: new Date(Date.now() + 36e5) }, null)
 })
 afterEach(() => stub?.restore())
 

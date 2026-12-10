@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers'
 
 import { errorMessage } from '../components/messages'
-import { findOnboarding, findPixelState, findSelection, saveOnboarding, touchStore } from '../db/queries/shop'
+import { findOnboarding, findPixelState, findSelection, saveOnboarding } from '../db/queries/shop'
 import type { OnboardingRow, SelectionRow } from '../db/queries/types'
 import { getSite, getSiteDns, listSites, listTeams, QintoApiError } from '../qinto/client'
 import { isQintoId, siteSettingsUrl } from '../qinto/config'
@@ -195,7 +195,6 @@ const isUnreadableGrant = (error: unknown, shop: string): boolean => {
 }
 
 export const getDashboard = async ({ shop, admin, url }: DashboardContext & { url: URL }): Promise<DashboardState> => {
-  await touchStore(shop)
   const stored = await findConnection(shop)
   if (stored === undefined) {
     return connectState(null)

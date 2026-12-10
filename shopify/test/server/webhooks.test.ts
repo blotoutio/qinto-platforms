@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { db } from '../../app/db/client'
-import { saveSelection, touchStore } from '../../app/db/queries/shop'
+import { saveSelection } from '../../app/db/queries/shop'
 import { sessionTable } from '../../app/db/schema'
 import { storeConnection } from '../../app/qinto/connection-store'
 import { action as scopesUpdate } from '../../app/routes/webhooks.app.scopes_update'
@@ -57,15 +57,10 @@ const count = async (table: string): Promise<number> =>
   (await env.DB.prepare(`select count(*) as n from ${table}`).first<{ n: number }>())?.n ?? -1
 
 const seed = async () => {
-  await touchStore(SHOP)
   await db
     .insert(sessionTable)
     .values({ id: `offline_${SHOP}`, shop: SHOP, state: '', isOnline: false, accessToken: 'shpat_x', scope: 'read_pixels' })
-  await storeConnection(
-    SHOP,
-    { accessToken: 'qoa', refreshToken: 'qor', scope: '', expiresAt: new Date(Date.now() + 36e5) },
-    { userId: null, userEmail: null }
-  )
+  await storeConnection(SHOP, { accessToken: 'qoa', refreshToken: 'qor', expiresAt: new Date(Date.now() + 36e5) }, null)
   await saveSelection(SHOP, {
     teamId: TEAM,
     teamName: null,
@@ -94,7 +89,7 @@ describe('webhooks', () => {
 
     expect(await deliver(uninstalled, 'app/uninstalled', { domain: SHOP })).toBe(200)
     expect(new URLSearchParams(stub.calls[0]?.body).get('token')).toBe('qor')
-    for (const table of ['session', 'stores', 'qinto_connections', 'site_selections']) {
+    for (const table of ['session', 'qinto_connections', 'site_selections']) {
       expect(await count(table)).toBe(0)
     }
   })
@@ -190,7 +185,7 @@ describe('webhooks', () => {
     stub = stubFetch({ 'POST /oauth/revoke': () => new Response(null) })
 
     expect(await deliver(compliance, 'shop/redact', { shop_domain: SHOP })).toBe(200)
-    expect(await count('stores')).toBe(0)
+    expect(await count('qinto_connections')).toBe(0)
     expect(await count('session')).toBe(0)
   })
 })

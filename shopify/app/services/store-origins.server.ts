@@ -1,8 +1,5 @@
 import { getSiteOrigins, updateSiteOrigins } from '../qinto/client'
-import type { SiteOrigins, SiteRef } from '../qinto/types'
-import type { OriginsStatus } from './types'
-
-const MAX_ALLOWED_ORIGINS = 20
+import type { SiteRef } from '../qinto/types'
 
 const toOrigin = (value: string): string | null => {
   const url = URL.parse(value.includes('://') ? value : `https://${value.trim()}`)
@@ -21,31 +18,15 @@ const coveredByRoot = (origin: string, rootDomain: string): boolean => {
   return root !== '' && (host === root || host.endsWith(`.${root}`))
 }
 
-const assessOrigins = (current: SiteOrigins, wanted: string[], rootDomain: string): OriginsStatus => {
-  if (!current.originCheck) {
-    return { state: 'check_off', missing: [] }
-  }
-
-  const missing = wanted.filter((origin) => !coveredByRoot(origin, rootDomain) && !current.allowedOrigins.includes(origin))
-  if (missing.length === 0) {
-    return { state: 'allowed', missing }
-  }
-
-  return { state: current.allowedOrigins.length + missing.length > MAX_ALLOWED_ORIGINS ? 'full' : 'missing', missing }
-}
-
-/** Only ever appends: the merchant's own entries are never removed, so a full list is reported, not trimmed. */
-export const ensureStoreOrigins = async (
-  token: string,
-  site: SiteRef & { rootDomain: string },
-  wanted: string[]
-): Promise<OriginsStatus> => {
+/** Only ever appends: the merchant's own entries are never removed, and Qinto refuses a list over its cap. */
+export const ensureStoreOrigins = async (token: string, site: SiteRef & { rootDomain: string }, wanted: string[]): Promise<void> => {
   const current = await getSiteOrigins(token, site)
-  const status = assessOrigins(current, wanted, site.rootDomain)
-  if (status.state !== 'missing') {
-    return status
+  if (!current.originCheck) {
+    return
   }
 
-  await updateSiteOrigins(token, site, [...current.allowedOrigins, ...status.missing])
-  return { state: 'allowed', missing: [] }
+  const missing = wanted.filter((origin) => !coveredByRoot(origin, site.rootDomain) && !current.allowedOrigins.includes(origin))
+  if (missing.length > 0) {
+    await updateSiteOrigins(token, site, [...current.allowedOrigins, ...missing])
+  }
 }

@@ -55,10 +55,7 @@ const INVALID_HOST: IntentResult = { ok: false, error: 'invalid_host' }
 const allowStoreOrigins = async (ctx: SiteContext, site: SiteRef & { rootDomain: string }): Promise<void> => {
   try {
     const wanted = storeOrigins(ctx.shop, await readPrimaryDomainUrl(ctx.admin))
-    const status = await ensureStoreOrigins(ctx.connection.accessToken, site, wanted)
-    if (status.state === 'full') {
-      console.warn(`qinto origins list is full for ${ctx.shop}`)
-    }
+    await ensureStoreOrigins(ctx.connection.accessToken, site, wanted)
   } catch (error) {
     console.warn(`store origins not allowed for ${ctx.shop}: ${String(error)}`)
   }

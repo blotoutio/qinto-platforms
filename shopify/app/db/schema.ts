@@ -25,20 +25,12 @@ export const sessionTable = sqliteTable('session', {
   refreshTokenExpires: text('refreshTokenExpires')
 })
 
-export const stores = sqliteTable('stores', {
-  shop: text('shop').primaryKey(),
-  installedAt: timestampMs('installed_at').notNull().$defaultFn(nowFn)
-})
-
 export const qintoConnections = sqliteTable('qinto_connections', {
   shop: text('shop').primaryKey(),
-  qintoUserId: text('qinto_user_id'),
   qintoUserEmail: text('qinto_user_email'),
   accessTokenEnc: text('access_token_enc').notNull(),
   accessTokenExpiresAt: timestampMs('access_token_expires_at').notNull(),
   refreshTokenEnc: text('refresh_token_enc'),
-  scope: text('scope').notNull(),
-  connectedAt: timestampMs('connected_at').notNull().$defaultFn(nowFn),
   revokedAt: timestampMs('revoked_at')
 })
 

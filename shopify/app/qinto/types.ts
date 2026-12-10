@@ -1,10 +1,8 @@
-export type QintoGrant = { accessToken: string; refreshToken: string | null; scope: string; expiresAt: Date }
+export type QintoGrant = { accessToken: string; refreshToken: string | null; expiresAt: Date }
 
-export type TokenResponse = { access_token?: string; refresh_token?: string; expires_in?: unknown; scope?: string; error?: string }
+export type TokenResponse = { access_token?: string; refresh_token?: string; expires_in?: unknown; error?: string }
 
-export type QintoConnection = { shop: string; accessToken: string; userId: string | null; userEmail: string | null }
-
-export type QintoIdentity = { userId: string | null; userEmail: string | null }
+export type QintoConnection = { shop: string; accessToken: string }
 
 export type QintoConfig = {
   apiOrigin: string

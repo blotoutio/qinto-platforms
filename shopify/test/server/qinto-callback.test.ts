@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../../app/db/client'
 import { putOauthState } from '../../app/db/queries/oauth-states'
 import { qintoOauthStates } from '../../app/db/schema'
-import { loadConnection } from '../../app/qinto/connection-store'
+import { findConnection, loadConnection } from '../../app/qinto/connection-store'
 import { loader } from '../../app/routes/qinto.callback'
 import type { FetchStub } from './helpers'
 import { json, resetDb, SHOP, stubFetch } from './helpers'
@@ -36,14 +36,16 @@ describe('GET /qinto/callback', () => {
     expect(page.text).toContain('Connected. You can close this window.')
     expect(page.text).not.toMatch(/qoa_|qor_/)
     expect(new URLSearchParams(stub.calls[0]?.body).get('redirect_uri')).toBe('https://app.example.com/qinto/callback')
-    await expect(loadConnection(SHOP)).resolves.toMatchObject({ accessToken: 'qoa_secret', userEmail: 'ops@acme.com' })
+    await expect(loadConnection(SHOP)).resolves.toMatchObject({ accessToken: 'qoa_secret' })
+    await expect(findConnection(SHOP)).resolves.toMatchObject({ email: 'ops@acme.com' })
   })
 
   it('accepts a grant with no user or lifetime, without refreshing it straight away', async () => {
     stub = stubFetch({ 'POST /oauth/token': () => json({ access_token: 'qoa' }), 'GET /me': () => json({ user: null }) })
 
     expect((await call('state=s1&code=c1')).status).toBe(200)
-    await expect(loadConnection(SHOP)).resolves.toMatchObject({ accessToken: 'qoa', userEmail: null })
+    await expect(loadConnection(SHOP)).resolves.toMatchObject({ accessToken: 'qoa' })
+    await expect(findConnection(SHOP)).resolves.toMatchObject({ email: null })
   })
 
   it('revokes the issued grant when it cannot be kept', async () => {

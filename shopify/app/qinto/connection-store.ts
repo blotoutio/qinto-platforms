@@ -5,7 +5,7 @@ import { qintoConnections } from '../db/schema'
 import { qintoConfig } from './config'
 import { QintoOauthError, refreshGrant, revokeToken } from './oauth'
 import { decryptSecret, encryptSecret, secretAad } from './secret'
-import type { QintoConnection, QintoGrant, QintoIdentity } from './types'
+import type { QintoConnection, QintoGrant } from './types'
 
 /** Qinto revokes the whole grant when a rotated refresh token is replayed, so this is terminal: reconnect, never retry. */
 export class QintoGrantRevokedError extends Error {
@@ -30,19 +30,16 @@ const encryptTokens = async (shop: string, grant: QintoGrant) => {
   return {
     accessTokenEnc: await encryptSecret(kek, grant.accessToken, accessAad(shop)),
     accessTokenExpiresAt: grant.expiresAt,
-    scope: grant.scope,
     // RFC 6749 §6 makes a new refresh token optional; keep the old one when none came back.
     ...(grant.refreshToken === null ? {} : { refreshTokenEnc: await encryptSecret(kek, grant.refreshToken, refreshAad(shop)) })
   }
 }
 
-export const storeConnection = async (shop: string, grant: QintoGrant, identity: QintoIdentity): Promise<void> => {
+export const storeConnection = async (shop: string, grant: QintoGrant, email: string | null): Promise<void> => {
   const row = {
     refreshTokenEnc: null,
     ...(await encryptTokens(shop, grant)),
-    qintoUserId: identity.userId,
-    qintoUserEmail: identity.userEmail,
-    connectedAt: new Date(),
+    qintoUserEmail: email,
     revokedAt: null
   }
   await db
@@ -117,7 +114,7 @@ export const loadConnection = async (shop: string): Promise<QintoConnection> => 
     ? await decryptSecret(qintoConfig().tokenKek, row.accessTokenEnc, accessAad(shop))
     : await refreshOrRevoke(row)
 
-  return { shop, accessToken, userId: row.qintoUserId, userEmail: row.qintoUserEmail }
+  return { shop, accessToken }
 }
 
 export const revokeStoredGrant = async (shop: string): Promise<void> => {
