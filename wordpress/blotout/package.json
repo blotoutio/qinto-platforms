@@ -1,0 +1,12 @@
+{
+  "name": "blotout-wordpress-assets",
+  "private": true,
+  "description": "Tests for the Blotout plugin's storefront JS (assets/blotout.js). No build step.",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.8"
+  }
+}

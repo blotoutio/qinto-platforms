@@ -1,0 +1,22 @@
+/* Blotout settings page. */
+.blotout-title { display: flex; align-items: center; gap: 10px; }
+.blotout-logo { width: 28px; height: 28px; border-radius: 6px; background: #111; color: #fff; display: inline-grid; place-items: center; font-weight: 700; font-size: 15px; }
+.blotout-badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; }
+.blotout-badge--ok { background: #edfaef; color: #007017; }
+.blotout-badge--off { background: #f0f0f1; color: #646970; }
+.blotout-badge--unset { background: #fcf9e8; color: #8a6116; }
+.blotout-badge--err { background: #fcf0f1; color: #8a2424; }
+.blotout-card { background: #fff; border: 1px solid #c3c4c7; padding: 4px 20px 16px; margin: 16px 0; box-shadow: 0 1px 1px rgba(0, 0, 0, .04); }
+.blotout-invalid { border-color: #d63638 !important; box-shadow: 0 0 0 1px #d63638; }
+.blotout-check { margin-left: 8px; color: #646970; }
+.blotout-check.is-ok { color: #007017; }
+.blotout-check.is-bad { color: #8a2424; }
+.blotout-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.blotout-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.blotout-toggle__track { width: 36px; height: 20px; border-radius: 10px; background: #8c8f94; position: relative; transition: background .15s; }
+.blotout-toggle__track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.blotout-toggle input:checked + .blotout-toggle__track { background: #2271b1; }
+.blotout-toggle input:checked + .blotout-toggle__track::after { left: 18px; }
+.blotout-toggle input:focus-visible + .blotout-toggle__track { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2271b1; }
+.blotout-events { max-width: 1000px; }
+.blotout-tag { font-size: 11px; padding: 1px 6px; border-radius: 3px; background: #f0f0f1; color: #646970; margin-left: 4px; }
