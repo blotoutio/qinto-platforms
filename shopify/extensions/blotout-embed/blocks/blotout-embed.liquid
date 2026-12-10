@@ -1,0 +1,23 @@
+{%- assign host = app.metafields.blotout.host -%}
+{%- if host != blank -%}
+  {%- assign global = app.metafields.blotout.global | default: 'qinto' -%}
+  {%- assign src = 'https://' | append: host | append: '/q.js' -%}
+  {%- if global != 'qinto' -%}
+    {%- assign src = src | append: '?g=' | append: global -%}
+  {%- endif -%}
+  <script>(function(w,d,u,g){if(g in w){var o=w[g];if(!(o&&o._q))console.error("window."+g+" is already in use");return}var t={_q:1,q:[]};Object.defineProperty(w,g,{value:new Proxy(t,{get:function(o,n){if(typeof n!="string"||n=="then"||n=="ready"||n=="config"||n in o)return o[n];return o[n]=function(){var a=arguments;var p=new Promise(function(res,rej){o.q.push([n,a,res,rej])});p.catch(function(){});return p}}}),writable:true,enumerable:true,configurable:true});var s=d.createElement("script");s.async=true;s.src=u;s.dataset.qintoGlobal=g;d.head.appendChild(s)})(window,document,{{ src | json }},{{ global | json }});</script>
+  {%- assign head_code = app.metafields.blotout.head_code -%}
+  {%- if head_code != blank -%}
+  <script>!function(){
+{{ head_code }}
+}();</script>
+  {%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Visitor tracking",
+  "target": "head",
+  "settings": []
+}
+{% endschema %}

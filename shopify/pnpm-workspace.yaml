@@ -1,0 +1,25 @@
+packages:
+  - "extensions/*"
+
+shamefullyHoist: true
+
+allowBuilds:
+  esbuild: true
+  workerd: true
+  "@shopify/plugin-cloudflare": true
+
+catalog:
+  "@biomejs/biome": 2.5.12
+  typescript: 5.9.3
+  "@types/node": 25.9.5
+  wrangler: 4.171.1
+  drizzle-orm: 0.45.2
+  drizzle-kit: 0.31.10
+  vitest: 4.1.11
+  "@vitest/coverage-istanbul": 4.1.11
+  "@cloudflare/vitest-plugin": 1.10.4
+  react: 19.3.1
+  react-dom: 19.3.1
+  "@types/react": 19.3.3
+  "@types/react-dom": 19.3.0
+

@@ -1,0 +1,37 @@
+# Committed. A release refuses to run while client_id is empty.
+client_id = ""
+name = "Blotout"
+application_url = "https://shopify.blotout.io"
+embedded = true
+
+[build]
+# Keeps `shopify app dev` from pointing this app at a tunnel; develop on your own shopify.app.toml.
+automatically_update_urls_on_dev = false
+
+[access_scopes]
+scopes = "read_customer_events,read_pixels,write_pixels,read_themes,read_orders,read_all_orders,read_customers,write_customers,read_products,read_inventory"
+
+[auth]
+redirect_urls = [ "https://shopify.blotout.io/auth/callback" ]
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "/webhooks/app/uninstalled"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+  uri = "/webhooks/compliance"
+
+[network_access]
+# Qinto URLs only: a merchant's own first-party domain differs per store and can't be listed.
+allowed_sources = [ "https://*.dev.qinto.io", "wss://*.dev.qinto.io" ]
+
+[pos]
+embedded = false
