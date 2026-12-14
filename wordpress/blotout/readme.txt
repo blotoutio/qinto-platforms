@@ -34,6 +34,7 @@ The plugin is built to keep your store fast: small deferred scripts, each loaded
 2. In the Blotout Platform, open your site and copy its first-party domain.
 3. Open Blotout in the WordPress admin menu, paste the domain and click Save Changes.
 4. Click Check connection to confirm the domain answers.
+5. In the Blotout Platform, open your site's Settings > Capturing data and enter `truid` under "Recover visitors with your own cookie". This lets Blotout recognise returning visitors by the plugin's cookie.
 
 == Frequently Asked Questions ==
 

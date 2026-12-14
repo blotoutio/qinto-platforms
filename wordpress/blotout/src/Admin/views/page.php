@@ -55,6 +55,12 @@ $blotout_events  = array(
 						}
 						?>
 					</p>
+					<p class="description">
+						<?php
+						/* translators: 1: truid, 2: Recover visitors with your own cookie */
+						printf( esc_html__( 'Then, in the Blotout Platform, open your site\'s Settings > Capturing data and enter %1$s under %2$s, so returning visitors are recognised.', 'blotout' ), '<code>truid</code>', '<em>' . esc_html__( 'Recover visitors with your own cookie', 'blotout' ) . '</em>' );
+						?>
+					</p>
 					<p><button type="button" class="button" id="blotout-check-button"><?php esc_html_e( 'Check connection', 'blotout' ); ?></button></p>
 				</td>
 			</tr>
