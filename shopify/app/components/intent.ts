@@ -1,5 +1,4 @@
 import type { Intent } from '../services/types'
-import { isDestination } from '../services/types'
 import type { Field } from './types'
 
 const parsers: Record<Intent['intent'], (field: Field) => Intent | null> = {
@@ -7,6 +6,7 @@ const parsers: Record<Intent['intent'], (field: Field) => Intent | null> = {
   changeSite: () => ({ intent: 'changeSite' }),
   disconnect: () => ({ intent: 'disconnect' }),
   refresh: () => ({ intent: 'refresh' }),
+  useDomain: () => ({ intent: 'useDomain' }),
   team: (field) => {
     const teamId = field('teamId')
     return teamId ? { intent: 'team', teamId } : null
@@ -20,10 +20,6 @@ const parsers: Record<Intent['intent'], (field: Field) => Intent | null> = {
     const teamId = field('teamId')
     const rootDomain = field('rootDomain')
     return teamId && rootDomain ? { intent: 'createSite', teamId, rootDomain } : null
-  },
-  destination: (field) => {
-    const target = field('target')
-    return isDestination(target) ? { intent: 'destination', target } : null
   },
   tracking: (field) => {
     const enabled = field('enabled')

@@ -1,5 +1,5 @@
 import { HOSTNAME } from '../../extensions/blotout-pixel/src/hostname'
-import { errorMessage, SITE_CREATED } from '../components/messages'
+import { DOMAIN_SWITCHING, errorMessage, SITE_CREATED } from '../components/messages'
 import {
   clearOnboarding,
   clearSelection,
@@ -9,14 +9,14 @@ import {
   saveSelection,
   updateDestination
 } from '../db/queries/shop'
-import { createSite, getSite, getSiteSnippet, listTeams, QintoApiError } from '../qinto/client'
+import { createSite, getSite, getSiteSnippet, listTeams, QintoApiError, setSiteDelivery } from '../qinto/client'
 import { siteSettingsUrl } from '../qinto/config'
 import type { QintoSite, SiteRef } from '../qinto/types'
 import { readPrimaryDomainUrl } from '../shopify/shop'
 import type { AdminClient } from '../shopify/types'
 import { ensureStoreOrigins, storeOrigins } from './store-origins.server'
 import { pushSettings, setTrackingEnabled } from './tracking.server'
-import type { Destination, IntentResult, PushResult, SiteContext } from './types'
+import type { IntentResult, PushResult, SiteContext } from './types'
 
 const pushOutcome = (push: PushResult): IntentResult => (push.pushed ? { ok: true } : { ok: true, message: errorMessage(push.error) })
 
@@ -107,26 +107,30 @@ export const createNewSite = async (ctx: SiteContext, teamId: string, rootDomain
   return { ok: true, message: SITE_CREATED }
 }
 
-export const switchDestination = async (ctx: SiteContext, target: Destination): Promise<IntentResult> => {
+/** Qinto keeps serving the old host until a switch is live, so the host always comes from Qinto. */
+export const syncDelivery = async (ctx: SiteContext, ref: SiteRef, outcome = pushOutcome): Promise<IntentResult> => {
+  const token = ctx.connection.accessToken
+  const delivery = await resolveDeliveryHost(token, ref, await getSite(token, ref))
+  const host = delivery.host.toLowerCase()
+  if (!isDeliveryHost(host)) {
+    return INVALID_HOST
+  }
+
+  await updateDestination(ctx.shop, { deliveryHost: host, usingDevelopmentUrl: delivery.usingDevelopmentUrl })
+  const pixel = await findPixelState(ctx.shop)
+  return outcome(await pushSettings(ctx.shop, ctx.admin, pixel?.trackingEnabled ?? true))
+}
+
+/** One way only, like Qinto: a site on its domain never goes back to the Qinto URL. */
+export const useDomain = async (ctx: SiteContext): Promise<IntentResult> => {
   const selection = await findSelection(ctx.shop)
   if (selection === undefined) {
     return { ok: false, error: 'no_site' }
   }
 
-  const site = await getSite(ctx.connection.accessToken, selection)
-  const usingDevelopmentUrl = target === 'development_url'
-  const host = (usingDevelopmentUrl ? site.developmentUrl : site.domain)?.toLowerCase() ?? null
-  if (host === null) {
-    return { ok: false, error: 'no_development_url' }
-  }
-
-  if (!isDeliveryHost(host)) {
-    return INVALID_HOST
-  }
-
-  await updateDestination(ctx.shop, { deliveryHost: host, usingDevelopmentUrl })
-  const pixel = await findPixelState(ctx.shop)
-  return pushOutcome(await pushSettings(ctx.shop, ctx.admin, pixel?.trackingEnabled ?? true))
+  const { live } = await setSiteDelivery(ctx.connection.accessToken, selection, 'domain')
+  const synced = await syncDelivery(ctx, selection)
+  return live || !synced.ok || synced.message ? synced : { ok: true, message: DOMAIN_SWITCHING }
 }
 
 export const leaveSite = async (shop: string, admin: AdminClient): Promise<PushResult> => {

@@ -3,8 +3,6 @@ import type { AdminClient } from '../shopify/types'
 
 export type Destination = 'domain' | 'development_url'
 
-export const isDestination = (value: unknown): value is Destination => value === 'domain' || value === 'development_url'
-
 export type Team = { teamId: string; name: string }
 
 export type Site = {
@@ -45,7 +43,7 @@ export type Intent =
   | { intent: 'team'; teamId: string }
   | { intent: 'select'; teamId: string; domainId: string }
   | { intent: 'createSite'; teamId: string; rootDomain: string }
-  | { intent: 'destination'; target: Destination }
+  | { intent: 'useDomain' }
   | { intent: 'tracking'; enabled: boolean }
   | { intent: 'changeSite' }
   | { intent: 'disconnect' }

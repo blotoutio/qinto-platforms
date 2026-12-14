@@ -246,67 +246,91 @@ describe('createSite', () => {
   })
 })
 
-describe('destination', () => {
-  it('points the pixel at the Qinto address without touching Qinto delivery', async () => {
-    await select()
-    stub = stubFetch({ [`GET ${SITE_PATH}`]: () => json({ site: qintoSite() }), ...settingsRoutes() })
+describe('useDomain', () => {
+  const useDomain = { intent: 'useDomain' } as const
+  const DEV = 'acme-x7k2.qinto.dev'
+  const selectDev = () =>
+    saveSelection(SHOP, {
+      teamId: TEAM,
+      teamName: 'Acme',
+      domainId: SITE,
+      siteName: 'Acme',
+      rootDomain: 'acme.com',
+      deliveryHost: DEV,
+      usingDevelopmentUrl: true
+    })
+  const switchRoutes = (live: boolean, host = 'q.acme.com') =>
+    selectRoutes({
+      [`PUT ${SITE_PATH}/delivery`]: () => json({ mode: 'domain', live }),
+      [`GET ${SITE_PATH}/snippet`]: () => json({ host, usingDevelopmentUrl: host === DEV })
+    })
+
+  it('asks Qinto to switch, then follows the host Qinto serves', async () => {
+    await selectDev()
+    stub = stubFetch(switchRoutes(true))
     const admin = happyAdmin()
 
-    await expect(runIntent({ shop: SHOP, admin }, { intent: 'destination', target: 'development_url' })).resolves.toEqual({ ok: true })
-    expect(await findSelection(SHOP)).toMatchObject({ deliveryHost: 'acme-x7k2.qinto.dev', usingDevelopmentUrl: true })
-    expect(stub.calls.every((call) => call.method === 'GET')).toBe(true)
+    await expect(runIntent({ shop: SHOP, admin }, useDomain)).resolves.toEqual({ ok: true })
+    expect(JSON.parse(stub.calls.find((call) => call.method === 'PUT')?.body ?? '')).toEqual({ mode: 'domain' })
+    expect(await findSelection(SHOP)).toMatchObject({ deliveryHost: 'q.acme.com', usingDevelopmentUrl: false })
     expect(admin.calls.find((call) => call.operation === 'BlotoutMetafieldsSet')?.variables).toMatchObject({
-      metafields: [{ value: 'acme-x7k2.qinto.dev' }, { key: 'global', value: 'qinto' }]
+      metafields: [{ value: 'q.acme.com' }, { key: 'global', value: 'qinto' }]
     })
   })
 
-  it('keeps tracking off when the merchant turned it off', async () => {
-    await select()
-    await runIntent({ shop: SHOP, admin: happyAdmin() }, { intent: 'tracking', enabled: false })
-    stub = stubFetch({ [`GET ${SITE_PATH}`]: () => json({ site: qintoSite() }) })
+  it('stays on the Qinto URL until Qinto serves the domain', async () => {
+    await selectDev()
+    stub = stubFetch(switchRoutes(false, DEV))
+
+    await expect(runIntent({ shop: SHOP, admin: happyAdmin() }, useDomain)).resolves.toEqual({
+      ok: true,
+      message: 'Qinto is moving your site to your domain. Events keep going to the Qinto test address until it is done.'
+    })
+    expect(await findSelection(SHOP)).toMatchObject({ deliveryHost: DEV, usingDevelopmentUrl: true })
+  })
+
+  it('passes on what Qinto refuses, leaving the pixel alone', async () => {
+    await selectDev()
+    stub = stubFetch({ [`PUT ${SITE_PATH}/delivery`]: () => json({ error: 'dns_not_verified' }, 409) })
     const admin = happyAdmin()
 
-    await runIntent({ shop: SHOP, admin }, { intent: 'destination', target: 'domain' })
+    await expect(runIntent({ shop: SHOP, admin }, useDomain)).resolves.toEqual({ ok: false, error: 'dns_not_verified' })
+    expect(admin.calls).toHaveLength(0)
+    expect(await findSelection(SHOP)).toMatchObject({ deliveryHost: DEV })
+  })
+
+  it('needs a site', async () => {
+    await expect(runIntent({ shop: SHOP, admin: happyAdmin() }, useDomain)).resolves.toEqual({ ok: false, error: 'no_site' })
+  })
+
+  it('refuses an unsafe Qinto address without pushing it', async () => {
+    await selectDev()
+    stub = stubFetch(switchRoutes(true, 'a@evil.com'))
+    const admin = happyAdmin()
+
+    await expect(runIntent({ shop: SHOP, admin }, useDomain)).resolves.toEqual({ ok: false, error: 'invalid_host' })
+    expect(admin.calls).toHaveLength(0)
+    expect(await findSelection(SHOP)).toMatchObject({ deliveryHost: DEV })
+  })
+
+  it('keeps tracking off when the merchant turned it off', async () => {
+    await selectDev()
+    await runIntent({ shop: SHOP, admin: happyAdmin() }, { intent: 'tracking', enabled: false })
+    stub = stubFetch(switchRoutes(true))
+    const admin = happyAdmin()
+
+    await runIntent({ shop: SHOP, admin }, useDomain)
     expect(admin.calls.find((call) => call.operation === 'BlotoutWebPixelUpdate')?.variables).toMatchObject({
       webPixel: { settings: { enabled: 'false' } }
     })
   })
 
-  it('needs a site, a known host and a valid target', async () => {
-    const admin = happyAdmin()
-    await expect(runIntent({ shop: SHOP, admin }, { intent: 'destination', target: 'domain' })).resolves.toEqual({
-      ok: false,
-      error: 'no_site'
-    })
-    await select()
-    stub = stubFetch({ [`GET ${SITE_PATH}`]: () => json({ site: qintoSite({ developmentUrl: null }) }) })
-    await expect(runIntent({ shop: SHOP, admin }, { intent: 'destination', target: 'development_url' })).resolves.toEqual({
-      ok: false,
-      error: 'no_development_url'
-    })
-    const bad = { intent: 'destination', target: 'elsewhere' } as unknown as Parameters<typeof runIntent>[1]
-    await expect(runIntent({ shop: SHOP, admin }, bad)).resolves.toMatchObject({ error: 'invalid_request' })
-  })
-
-  it('refuses an unsafe Qinto address without pushing it', async () => {
-    await select()
-    stub = stubFetch({ [`GET ${SITE_PATH}`]: () => json({ site: qintoSite({ developmentUrl: 'a@evil.com' }) }) })
-    const admin = happyAdmin()
-
-    await expect(runIntent({ shop: SHOP, admin }, { intent: 'destination', target: 'development_url' })).resolves.toEqual({
-      ok: false,
-      error: 'invalid_host'
-    })
-    expect(admin.calls).toHaveLength(0)
-    expect(await findSelection(SHOP)).toMatchObject({ deliveryHost: 'q.acme.com' })
-  })
-
   it('passes a push failure on as a message', async () => {
-    await select()
-    stub = stubFetch({ [`GET ${SITE_PATH}`]: () => json({ site: qintoSite() }) })
+    await selectDev()
+    stub = stubFetch(switchRoutes(false))
     const admin = happyAdmin({ BlotoutWebPixel: () => ({ webPixel: null }), BlotoutWebPixelCreate: throwing('offline') })
 
-    await expect(runIntent({ shop: SHOP, admin }, { intent: 'destination', target: 'domain' })).resolves.toEqual({
+    await expect(runIntent({ shop: SHOP, admin }, useDomain)).resolves.toEqual({
       ok: true,
       message: "Shopify couldn't be reached. Try again."
     })
@@ -383,10 +407,18 @@ describe('changeSite and disconnect', () => {
 describe('refresh', () => {
   it('re-pushes a ready site and reports a failure', async () => {
     await select()
-    stub = stubFetch(settingsRoutes())
+    stub = stubFetch(selectRoutes())
     await expect(runIntent({ shop: SHOP, admin: happyAdmin() }, { intent: 'refresh' })).resolves.toEqual({ ok: true })
     const admin = happyAdmin({ BlotoutAppInstallation: throwing(new Error('denied')) })
     await expect(runIntent({ shop: SHOP, admin }, { intent: 'refresh' })).resolves.toMatchObject({ ok: false })
+  })
+
+  it('picks up a host change made in Qinto', async () => {
+    await select()
+    stub = stubFetch(selectRoutes({ [`GET ${SITE_PATH}/snippet`]: () => json({ host: 'acme-x7k2.qinto.dev', usingDevelopmentUrl: true }) }))
+
+    await expect(runIntent({ shop: SHOP, admin: happyAdmin() }, { intent: 'refresh' })).resolves.toEqual({ ok: true })
+    expect(await findSelection(SHOP)).toMatchObject({ deliveryHost: 'acme-x7k2.qinto.dev', usingDevelopmentUrl: true })
   })
 
   it('checks a pending site again, and does nothing otherwise', async () => {

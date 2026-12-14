@@ -57,6 +57,10 @@ export const getSiteDns = (token: string, site: SiteRef): Promise<QintoSiteDns> 
 export const getSiteSnippet = (token: string, site: SiteRef): Promise<{ host: string; usingDevelopmentUrl: boolean }> =>
   qintoApi(token, `${sitePath(site)}/snippet`)
 
+/** Qinto refuses the domain until its DNS is verified, and never moves a deployed site back to its Qinto URL. */
+export const setSiteDelivery = (token: string, site: SiteRef, mode: QintoSite['deliveryMode']): Promise<{ live: boolean }> =>
+  qintoApi(token, `${sitePath(site)}/delivery`, { method: 'PUT', body: { mode } })
+
 export const getSiteOrigins = (token: string, site: SiteRef): Promise<SiteOrigins> =>
   qintoApi<SiteOrigins>(token, `${sitePath(site)}/origins`)
 

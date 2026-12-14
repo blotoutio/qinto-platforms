@@ -9,7 +9,8 @@ const MESSAGES: Record<string, string> = {
   invalid_host: `Qinto returned an address we can't use for this site. Email ${SUPPORT_EMAIL}.`,
   not_deployed: "This site isn't deployed yet. Deploy it in Qinto, then check again.",
   no_site: 'Choose a site first.',
-  no_development_url: "This site doesn't have a Qinto test address.",
+  dns_not_verified: "Qinto hasn't verified your domain's DNS records yet. Add them, then try again.",
+  dns_state_unknown: "Qinto couldn't check your domain's DNS right now. Try again in a minute.",
   qinto_unavailable: "Qinto isn't responding right now. Try again in a minute.",
   already_exists: 'A site for this domain already exists in Qinto. Pick it from the list.',
   unauthenticated: 'Your Qinto connection stopped working. Connect again.',
@@ -24,5 +25,7 @@ const MESSAGES: Record<string, string> = {
 }
 
 export const errorMessage = (code: string): string => MESSAGES[code] ?? 'Something went wrong. Try again.'
+
+export const DOMAIN_SWITCHING = 'Qinto is moving your site to your domain. Events keep going to the Qinto test address until it is done.'
 
 export const SITE_CREATED = 'Site created. Add the DNS records, then deploy it in Qinto.'

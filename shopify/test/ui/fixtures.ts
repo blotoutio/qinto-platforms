@@ -60,3 +60,5 @@ export const ready: ReadyState = {
 }
 
 export const dnsMissing: ReadyState = { ...ready, destination: { ...destination, dnsVerified: false } }
+
+export const onDevUrl: ReadyState = { ...ready, destination: { ...destination, current: 'development_url', dnsVerified: false } }

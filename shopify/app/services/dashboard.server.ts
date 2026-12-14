@@ -19,8 +19,8 @@ import type { QintoSite, QintoSiteDns, SiteRef } from '../qinto/types'
 import { suggestRootDomain } from '../shopify/shop'
 import { embedActivateUrl } from '../shopify/theme-embed'
 import { startConnect } from './qinto-connect.server'
-import { createNewSite, leaveSite, normalizeRootDomain, pushOrError, selectSite, switchDestination } from './site.server'
-import { pushSettings, setTrackingEnabled } from './tracking.server'
+import { createNewSite, leaveSite, normalizeRootDomain, pushOrError, selectSite, syncDelivery, useDomain } from './site.server'
+import { setTrackingEnabled } from './tracking.server'
 import type {
   Connected,
   DashboardContext,
@@ -36,7 +36,6 @@ import type {
   SiteSource,
   SiteView
 } from './types'
-import { isDestination } from './types'
 
 const connectState = (qinto: QintoAccount | null): DashboardState => ({ step: 'connect', qinto })
 
@@ -227,7 +226,7 @@ const withConnection = async (ctx: DashboardContext, run: (site: SiteContext) =>
 const refresh = async (ctx: DashboardContext): Promise<IntentResult> => {
   const selection = await findSelection(ctx.shop)
   if (selection !== undefined) {
-    return pushOrError(await pushSettings(ctx.shop, ctx.admin, (await findPixelState(ctx.shop))?.trackingEnabled ?? true))
+    return withConnection(ctx, (site) => syncDelivery(site, selection, pushOrError))
   }
 
   const pending = pendingRef(await findOnboarding(ctx.shop))
@@ -270,8 +269,8 @@ const dispatch = async (ctx: DashboardContext, intent: Intent): Promise<IntentRe
         ? { ok: false, error: 'invalid_domain' }
         : withConnection(ctx, (site) => createNewSite(site, intent.teamId, rootDomain))
     }
-    case 'destination':
-      return isDestination(intent.target) ? withConnection(ctx, (site) => switchDestination(site, intent.target)) : INVALID
+    case 'useDomain':
+      return withConnection(ctx, useDomain)
     case 'tracking':
       return pushOrError(await setTrackingEnabled(ctx.shop, ctx.admin, intent.enabled))
     case 'changeSite':

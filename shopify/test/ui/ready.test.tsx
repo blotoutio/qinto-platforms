@@ -35,23 +35,19 @@ describe('ready', () => {
     await waitFor(() => expect(posted).toEqual([{ intent: 'tracking', enabled: 'false' }]))
   })
 
-  it('asks to save a destination change and warns about the test address', async () => {
-    const { container, posted } = renderDashboard(fixtures.ready)
-    expect(screen.queryByText('Save')).toBeNull()
-    emit(container, 's-choice-list', 'change', { values: ['development_url'] })
+  it('offers no way back to the test address once on the domain', () => {
+    renderDashboard(fixtures.ready)
 
-    expect(await screen.findByText(/Returning visitors will look new/)).toBeTruthy()
-    fireEvent.click(screen.getByText('Save'))
-    await waitFor(() => expect(posted).toEqual([{ intent: 'destination', target: 'development_url' }]))
+    expect(screen.getByText(/Visitors stay recognized across visits/)).toBeTruthy()
+    expect(screen.queryByText(/Use q\.acme\.com/)).toBeNull()
   })
 
-  it('cancels a destination change', async () => {
-    const { container } = renderDashboard(fixtures.ready)
-    emit(container, 's-choice-list', 'change', { values: ['development_url'] })
-    await screen.findByText('Save')
-    fireEvent.click(screen.getAllByText('Cancel')[0] as Element)
+  it('switches a test-address site to the domain, one way', async () => {
+    const { posted } = renderDashboard(fixtures.onDevUrl)
 
-    await waitFor(() => expect(screen.queryByText('Save')).toBeNull())
+    expect(screen.getByText(/Returning visitors look new on this address/)).toBeTruthy()
+    fireEvent.click(screen.getByText(/Use q\.acme\.com/))
+    await waitFor(() => expect(posted).toEqual([{ intent: 'useDomain' }]))
   })
 
   it('disconnects from the confirm modal', async () => {

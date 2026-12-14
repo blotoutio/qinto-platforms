@@ -24,7 +24,7 @@ describe('parseIntent', () => {
     { intent: 'team', teamId: 't1' },
     { intent: 'select', teamId: 't1', domainId: 'd1' },
     { intent: 'createSite', teamId: 't1', rootDomain: 'acme.com' },
-    { intent: 'destination', target: 'development_url' },
+    { intent: 'useDomain' },
     { intent: 'tracking', enabled: false },
     { intent: 'tracking', enabled: true }
   ]
@@ -40,7 +40,6 @@ describe('parseIntent', () => {
     { intent: 'team' },
     { intent: 'select', teamId: 't1' },
     { intent: 'createSite', teamId: 't1', rootDomain: '  ' },
-    { intent: 'destination', target: 'elsewhere' },
     { intent: 'tracking', enabled: 'yes' }
   ])('rejects %o', (fields) => {
     expect(parseIntent(form(fields))).toBeNull()
@@ -72,7 +71,7 @@ describe('nextStep', () => {
 
   it('suggests the own domain while on the test address', () => {
     const state = { ...fixtures.ready, destination: { ...fixtures.ready.destination, current: 'development_url' as const } }
-    expect(nextStep(state, true).action).toMatchObject({ intent: { intent: 'destination', target: 'domain' } })
+    expect(nextStep(state, true).action).toMatchObject({ intent: { intent: 'useDomain' } })
   })
 
   it('is live when nothing is left', () => {
@@ -102,7 +101,8 @@ describe('errorMessage', () => {
     'invalid_host',
     'not_deployed',
     'no_site',
-    'no_development_url',
+    'dns_not_verified',
+    'dns_state_unknown',
     'qinto_unavailable',
     'already_exists',
     'unauthenticated',

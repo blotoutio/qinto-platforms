@@ -62,7 +62,7 @@ export function nextStep(state: ReadyState, embedOn: boolean): NextStep {
       heading: 'Live on the Qinto test address',
       body: 'Switch to your domain so returning visitors stay recognized.',
       tone: 'warning',
-      action: { label: 'Use your domain', intent: { intent: 'destination', target: 'domain' } }
+      action: { label: 'Use your domain', intent: { intent: 'useDomain' } }
     }
   }
   return { heading: 'Live', body: 'Tracking is on.', tone: 'success' }
