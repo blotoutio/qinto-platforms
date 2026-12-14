@@ -143,31 +143,53 @@ describe('webhooks', () => {
     expect(stub.calls).toHaveLength(0)
   })
 
-  it('customers/redact logs only codes when Qinto fails, and still answers 200', async () => {
+  it('customers/redact logs only codes when Qinto refuses, and answers 200 since a retry would not help', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const customer = { id: 1, email: 'ada@example.com', phone: '+15555550100' }
     const outcomes = [
       () => json({ results: [{ status: 'ok' }, { status: 'failed', error: 'partly_deleted' }] }),
       () => json({ error: 'not_deployed' }, 409),
-      () => json({ error: 'forbidden' }, 403),
-      () => json({}, 503)
+      () => json({ error: 'forbidden' }, 403)
     ]
     for (const outcome of outcomes) {
       stub?.restore()
       stub = stubFetch({ [`POST ${DELETE_PATH}`]: outcome })
       expect(await deliver(compliance, 'customers/redact', { customer }, { webhookId: 'wh-2' })).toBe(200)
     }
-    await env.DB.prepare('update qinto_connections set access_token_expires_at = 0').run()
-    stub?.restore()
-    stub = stubFetch({})
-    expect(await deliver(compliance, 'customers/redact', { customer }, { webhookId: 'wh-2' })).toBe(200)
 
     expect(warn.mock.calls.map(([line]) => line)).toEqual([
       'customers/redact wh-2: partly_deleted',
       'customers/redact wh-2: not_deployed',
-      'customers/redact wh-2: forbidden',
-      'customers/redact wh-2: unknown',
-      'customers/redact wh-2: qinto_unavailable'
+      'customers/redact wh-2: forbidden'
+    ])
+    warn.mockRestore()
+  })
+
+  it('customers/redact fails while Qinto is down, so Shopify retries the erasure', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const customer = { id: 1, email: 'ada@example.com' }
+    const outcomes = [
+      () => json({}, 503),
+      () => json({ error: 'rate_limited' }, 429),
+      () => {
+        throw new Error('offline')
+      }
+    ]
+    for (const outcome of outcomes) {
+      stub?.restore()
+      stub = stubFetch({ [`POST ${DELETE_PATH}`]: outcome })
+      await expect(deliver(compliance, 'customers/redact', { customer }, { webhookId: 'wh-3' })).rejects.toThrow('Qinto')
+    }
+    await env.DB.prepare('update qinto_connections set access_token_expires_at = 0').run()
+    stub?.restore()
+    stub = stubFetch({})
+    await expect(deliver(compliance, 'customers/redact', { customer }, { webhookId: 'wh-3' })).rejects.toThrow()
+
+    expect(warn.mock.calls.map(([line]) => line)).toEqual([
+      'customers/redact wh-3: unknown',
+      'customers/redact wh-3: rate_limited',
+      'customers/redact wh-3: qinto_unavailable',
+      'customers/redact wh-3: qinto_unavailable'
     ])
     warn.mockRestore()
   })

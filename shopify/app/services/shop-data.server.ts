@@ -9,15 +9,17 @@ export const forgetShop = async (shop: string): Promise<void> => {
   await deleteShopData(shop)
 }
 
-const failureCode = (error: unknown): string => {
+const failureCode = (error: unknown): string | null => {
   if (error instanceof QintoApiError) {
     return error.code
   }
-  if (error instanceof QintoOauthError) {
-    return 'qinto_unavailable'
-  }
-  throw error
+  return error instanceof QintoOauthError ? 'qinto_unavailable' : null
 }
+
+// Shopify only retries a webhook that fails, and a retry helps only while Qinto is down: a refusal stays a refusal.
+const isRetryable = (error: unknown): boolean =>
+  error instanceof QintoOauthError ||
+  (error instanceof QintoApiError && (error.status === 0 || error.status === 429 || error.status >= 500))
 
 // Logs carry codes only: the values are the shopper's email and phone.
 export const redactCustomer = async (shop: string, reference: string, customer: RedactedCustomer): Promise<void> => {
@@ -36,8 +38,16 @@ export const redactCustomer = async (shop: string, reference: string, customer: 
       console.warn(`customers/redact ${reference}: ${failed.join(',')}`)
     }
   } catch (error) {
-    if (!(error instanceof QintoGrantRevokedError || error instanceof QintoNotConnectedError)) {
-      console.warn(`customers/redact ${reference}: ${failureCode(error)}`)
+    if (error instanceof QintoGrantRevokedError || error instanceof QintoNotConnectedError) {
+      return
+    }
+    const code = failureCode(error)
+    if (code === null) {
+      throw error
+    }
+    console.warn(`customers/redact ${reference}: ${code}`)
+    if (isRetryable(error)) {
+      throw error
     }
   }
 }
