@@ -1,3 +1,4 @@
+import type { CartLine } from '@shopify/web-pixels-extension'
 import { describe, expect, it } from 'vitest'
 
 import { cartLine, checkoutTotals, checkoutTraits, purchase, search, viewContent, withCartCheckout } from '../src/mapping'
@@ -70,7 +71,16 @@ describe('events', () => {
 
   it('skips a cart line without prices', () => {
     expect(cartLine(null, ORIGIN)).toBeNull()
-    expect(cartLine({ ...line(1), cost: { totalAmount: { amount: 0, currencyCode: 'NZD' } } }, ORIGIN)).toBeNull()
+    expect(cartLine({ ...line(1), cost: {} } as CartLine, ORIGIN)).toBeNull()
+  })
+
+  it('keeps a free cart line', () => {
+    const free = {
+      ...line(1),
+      cost: { totalAmount: { amount: 0, currencyCode: 'NZD' } },
+      merchandise: { ...variant(), price: { amount: 0, currencyCode: 'NZD' } }
+    }
+    expect(cartLine(free, ORIGIN)).toEqual({ currency: 'NZD', value: 0, contents: [{ ...shirt, value: 0 }] })
   })
 
   it('checkout lines use the final unit price', () => {

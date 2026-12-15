@@ -64,7 +64,7 @@ export const search = (result: SearchResult | null | undefined, origin: string):
 
 // A removal arrives with a negative quantity; it is reported as one unit removed, like the Qinto guide.
 export const cartLine = (line: CartLine | null | undefined, origin: string): Properties | null => {
-  if (!(line?.merchandise?.price?.amount && line.cost?.totalAmount?.amount)) {
+  if (line?.merchandise?.price?.amount == null || line.cost?.totalAmount?.amount == null) {
     return null
   }
 
