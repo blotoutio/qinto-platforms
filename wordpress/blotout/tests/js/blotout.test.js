@@ -531,8 +531,9 @@ describe('Subscribe', () => {
     ['wishlist share', '<div class="yith-wcwl-share"><form class="wishlist-share"><input type="email" value="a@x.io"></form></div>'],
     ['order tracking', '<form class="woocommerce-form-track-order"><input type="email" value="a@x.io"></form>'],
     ['cf7', '<form class="wpcf7-form"><input type="email" value="a@x.io"></form>'],
-    ['wpforms', '<form class="wpforms-form"><input type="email" value="a@x.io"></form>'],
-    ['gravity', '<div class="gform_wrapper"><form><input type="email" value="a@x.io"></form></div>'],
+    ['wpforms', '<form class="wpforms-form wpforms-ajax-form"><input type="email" value="a@x.io"></form>'],
+    ['gravity', '<div class="gform_wrapper"><form><input type="hidden" name="gform_ajax"><input type="email" value="a@x.io"></form></div>'],
+    ['my account edit address', '<div class="woocommerce-MyAccount-content"><form method="post"><input type="email" name="billing_email" value="a@x.io"></form></div>'],
     ['fluent', '<form class="frm-fluent-form"><input type="email" value="a@x.io"></form>'],
     ['tell a friend', '<form><input type="email" value="a@x.io"><input name="friend_email" value="b@x.io"></form>'],
     ['gift card', '<form><input type="email" value="a@x.io"><input name="recipient_email" value="b@x.io"></form>'],
@@ -585,6 +586,17 @@ describe('Subscribe', () => {
     expect(tracks(t.calls)).toEqual([['Subscribe', { sourceId: 'wisepops' }]])
     expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'w@x.io', phone: '+447700' }]])
   })
+
+  it('sends no Wisepops phone when only the dial code is set', async () => {
+    let cb
+    const t = load({ wisepops: (a, b, fn) => { if (a === 'listen' && b === 'after-form-submit') cb = fn } })
+    await flush()
+    const form = t.d.createElement('form')
+    form.innerHTML = '<input name="email" value="w@x.io"><input name="phone-dialcode" value="+1"><input name="phone-number" value="">'
+    cb({ target: form })
+    await flush()
+    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'w@x.io' }]])
+  })
 })
 
 describe('Lead', () => {
@@ -617,7 +629,7 @@ describe('Lead', () => {
   })
 
   it('Gravity Forms uses the email captured at submit', async () => {
-    const t = load({ jquery: true, html: '<div class="gform_wrapper"><form id="gform_3"><input type="email" value="g@x.io"></form></div>' })
+    const t = load({ jquery: true, html: '<div class="gform_wrapper"><form id="gform_3"><input type="hidden" name="gform_ajax"><input type="email" value="g@x.io"></form></div>' })
     await flush()
     t.d.querySelector('form').dispatchEvent(new t.w.Event('submit', { bubbles: true }))
     t.d.querySelector('.gform_wrapper').innerHTML = 'Thanks'
@@ -625,6 +637,38 @@ describe('Lead', () => {
     await flush()
     expect(tracks(t.calls)).toEqual([['Lead', { name: '3', category: 'gravity-forms' }]])
     expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'g@x.io' }]])
+  })
+})
+
+describe('Lead on a page reload', () => {
+  const submit = (t, sel) => t.d.querySelector(sel).dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }))
+
+  it('sends Lead on submit for Gravity Forms and WPForms that reload the page', async () => {
+    const t = load({
+      html: '<div class="gform_wrapper"><form id="gform_4"><input type="hidden" name="gform_target_page_number_4" value="0"><input type="email" value="g@x.io"></form></div>' +
+        '<form class="wpforms-form" data-formid="6"><input type="email" value="w@x.io"></form>',
+    })
+    await flush()
+    submit(t, '#gform_4')
+    submit(t, '.wpforms-form')
+    await flush()
+    expect(tracks(t.calls)).toEqual([
+      ['Lead', { name: '4', category: 'gravity-forms' }],
+      ['Lead', { name: '6', category: 'wpforms' }],
+    ])
+    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'g@x.io' }], ['identify', { email: 'w@x.io' }]])
+  })
+
+  it('skips the Next step of a multi-page Gravity form and AJAX forms', async () => {
+    const t = load({
+      html: '<div class="gform_wrapper"><form id="gform_4"><input type="hidden" name="gform_target_page_number_4" value="2"><input type="email" value="g@x.io"></form></div>' +
+        '<form class="wpforms-form wpforms-ajax-form" data-formid="6"><input type="email" value="w@x.io"></form>',
+    })
+    await flush()
+    submit(t, '#gform_4')
+    submit(t, '.wpforms-form')
+    await flush()
+    expect(tracks(t.calls)).toEqual([])
   })
 })
 
@@ -680,6 +724,33 @@ describe('WP Consent API', () => {
     const scripts = added.filter((node) => node.tagName === 'SCRIPT')
     expect(scripts.map((node) => node.text)).toEqual(['var dataLayer = [];'])
     expect(t.w.blotoutHeaderScript).toBeNull()
+  })
+
+  it('waits for a late consent region before the first check', async () => {
+    const allowed = { value: true }
+    const qinto = qintoMock()
+    const t = load({
+      config: cfg({ events: [pe('Search', {})] }),
+      noQinto: true,
+      qinto,
+      before: (w) => {
+        gated(allowed, qinto)(w)
+        w.waitfor_consent_hook = true
+      },
+    })
+    await flush()
+    expect(t.w.qinto).toBeUndefined()
+
+    allowed.value = false
+    t.w.wp_consent_type = 'optin'
+    t.d.dispatchEvent(new t.w.Event('wp_consent_type_defined'))
+    await flush()
+    expect(t.w.qinto).toBeUndefined()
+
+    allowed.value = true
+    t.d.dispatchEvent(new t.w.CustomEvent('wp_listen_for_consent_change', { detail: { marketing: 'allow' } }))
+    await flush()
+    expect(tracks(qinto.calls)).toEqual([['Search', {}]])
   })
 
   it('starts at once when marketing is already allowed', async () => {

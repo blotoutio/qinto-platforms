@@ -190,4 +190,16 @@ final class CartTest extends TestCase {
 		$this->assertSame( $first, $this->queue->drain( 0 )['events'] );
 		$this->assertArrayHasKey( 'blotout_pending_identity', $this->meta[7] );
 	}
+
+	public function test_store_api_registers_even_when_woo_blocks_loaded_first(): void {
+		$namespaces = array();
+		Functions\when( 'woocommerce_store_api_register_endpoint_data' )->alias(
+			static function ( array $args ) use ( &$namespaces ) {
+				$namespaces[] = $args['namespace'];
+			}
+		);
+		do_action( 'woocommerce_blocks_loaded' );
+		$this->diff->register();
+		$this->assertSame( array( 'blotout' ), $namespaces );
+	}
 }

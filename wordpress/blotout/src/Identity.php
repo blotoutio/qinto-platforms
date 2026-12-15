@@ -16,25 +16,10 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Identity {
 
-	/** Hooks sign-in, front-end sign-up and a shopper changing their own email. */
+	/** Hooks sign-in and front-end sign-up. */
 	public static function register(): void {
 		Plugin::on( 'wp_login', array( self::class, 'login' ), 10, 2 );
 		Plugin::on( 'user_register', array( self::class, 'registered' ) );
-		Plugin::on( 'profile_update', array( self::class, 'email_changed' ), 10, 2 );
-	}
-
-	/**
-	 * Queues the new identity when a signed-in user changes their own email (My account).
-	 *
-	 * @param int      $user_id User.
-	 * @param \WP_User $before  User before the change.
-	 */
-	public static function email_changed( $user_id, $before ): void {
-		$is_own_profile = get_current_user_id() === (int) $user_id;
-		$user           = $is_own_profile ? get_userdata( (int) $user_id ) : false;
-		if ( $user instanceof \WP_User && $before instanceof \WP_User && $user->user_email !== $before->user_email ) {
-			Queue::remember_identity( (int) $user->ID, self::from_user( $user ) );
-		}
 	}
 
 	/**

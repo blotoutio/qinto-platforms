@@ -15,7 +15,6 @@ use Blotout\Cookie;
 use Blotout\Options;
 use Blotout\Plugin;
 use Blotout\Queue;
-use Blotout\Cart;
 use Blotout\Request;
 
 /**
@@ -31,21 +30,12 @@ final class Sync {
 	private $queue;
 
 	/**
-	 * Cart diff, when WooCommerce is active.
+	 * Takes the queue.
 	 *
-	 * @var Cart|null
+	 * @param Queue $queue Event queue.
 	 */
-	private $cart;
-
-	/**
-	 * Takes the queue and the cart diff.
-	 *
-	 * @param Queue     $queue Event queue.
-	 * @param Cart|null $cart  Cart diff.
-	 */
-	public function __construct( Queue $queue, ?Cart $cart ) {
+	public function __construct( Queue $queue ) {
 		$this->queue = $queue;
-		$this->cart  = $cart;
 	}
 
 	/** Registers the route. */
@@ -93,16 +83,17 @@ final class Sync {
 		$previous = get_current_user_id();
 		try {
 			$user_id = (int) wp_validate_auth_cookie( '', 'logged_in' );
-			// Needed to load a signed-in shopper's cart; the same-origin check above stands in for the REST nonce.
+			// So Woo's session belongs to a signed-in shopper; the same-origin check above stands in for the REST nonce.
 			if ( $user_id ) {
 				wp_set_current_user( $user_id );
 			}
-			// A visitor with no Woo session and not signed in has no cart: skip loading one.
-			if ( $this->cart && function_exists( 'wc_load_cart' ) && ( $user_id || self::has_woo_session() ) ) {
-				wc_load_cart();
+			// Only the session, for the queue's key. Never the cart: loading it can save Woo's whole session row.
+			$woo = function_exists( 'WC' ) ? WC() : null;
+			if ( $woo && is_callable( array( $woo, 'initialize_session' ) ) ) {
+				$woo->initialize_session();
 			}
 			$this->set_visitor_cookie();
-			$data = $this->cart ? $this->cart->deliver( $user_id ) : $this->queue->drain( $user_id );
+			$data = $this->queue->drain( $user_id );
 		} catch ( \Throwable $error ) {
 			Plugin::log( $error );
 		} finally {
@@ -150,17 +141,6 @@ final class Sync {
 		$port = isset( $parts['port'] ) ? ':' . $parts['port'] : '';
 
 		return strtolower( ( $parts['scheme'] ?? '' ) . '://' . $parts['host'] . $port );
-	}
-
-	/** Whether the request carries a WooCommerce session cookie. */
-	private static function has_woo_session(): bool {
-		foreach ( array_keys( $_COOKIE ) as $name ) {
-			if ( 0 === strpos( (string) $name, 'wp_woocommerce_session_' ) ) {
-				return true;
-			}
-		}
-
-		return false;
 	}
 
 	/**

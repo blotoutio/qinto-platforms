@@ -119,7 +119,7 @@
     }
   }
 
-  // Events queued on the server, each with an id so it is sent only once in this tab.
+  // Server-queued events, each sent once per tab.
   function sendQueuedEvents(events) {
     if (!Array.isArray(events)) {
       return
@@ -134,7 +134,7 @@
     })
   }
 
-  // Needs an email or phone. Skipped when the same details were sent in this tab; aliases go after identify resolves.
+  // Once per details in this tab; aliases after identify.
   function identify(traits, aliases) {
     const cleanTraits = {}
     Object.keys(traits || {}).forEach(function (key) {
@@ -166,7 +166,7 @@
     }, ignore)
   }
 
-  // Sends what the server returned for this visitor: queued events and identity.
+  // Sends the server's events and identity.
   function deliver(response) {
     if (!response) {
       return
@@ -178,8 +178,7 @@
     rememberCartHash()
   }
 
-  // Asks the server for this visitor's queued events. The hash is saved first,
-  // so a cart refetch while the request is out does not sync again.
+  // The hash is saved first, so a cart refetch meanwhile does not sync again.
   function syncWithServer() {
     rememberCartHash()
     try {
@@ -208,9 +207,7 @@
     }
   }
 
-  // Consent: with a WP Consent API plugin, PHP wraps Qinto's loader in window.blotoutLoadQinto
-  // and keeps the header script as text in window.blotoutHeaderScript.
-  // Then nothing loads and no feature starts until the visitor allows marketing.
+  // Consent: PHP wraps Qinto's loader and the header script; nothing starts until marketing is allowed.
   const waitingFeatures = []
   let started = false
 
@@ -284,9 +281,18 @@
     onReady,
   }
 
-  if (marketingAllowed()) {
-    startFeatures()
+  const firstConsentCheck = safe(function () {
+    if (marketingAllowed()) {
+      startFeatures()
+    } else {
+      document.addEventListener(CONSENT_CHANGE_EVENT, startOnConsent)
+    }
+  })
+
+  // A consent plugin that sets the region late: wp_has_consent() says yes until it is set.
+  if (window.waitfor_consent_hook && !window.wp_consent_type && typeof window.blotoutLoadQinto === 'function') {
+    document.addEventListener('wp_consent_type_defined', firstConsentCheck, { once: true })
   } else {
-    document.addEventListener(CONSENT_CHANGE_EVENT, startOnConsent)
+    firstConsentCheck()
   }
 })()

@@ -51,8 +51,8 @@ final class Plugin {
 		}
 		self::on(
 			'rest_api_init',
-			static function () use ( $queue, $cart ): void {
-				( new Sync( $queue, $cart ) )->register();
+			static function () use ( $queue ): void {
+				( new Sync( $queue ) )->register();
 			}
 		);
 	}

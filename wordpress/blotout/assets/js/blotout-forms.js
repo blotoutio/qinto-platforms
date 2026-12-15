@@ -10,8 +10,7 @@
     return
   }
 
-  // Forms that are never a newsletter: checkout, sign-in, account, comments, search,
-  // order tracking, and the contact forms that send Lead instead.
+  // Never a newsletter (contact forms send Lead instead).
   const NOT_NEWSLETTER_FORMS = [
     '.checkout',
     '.wc-block-checkout',
@@ -20,6 +19,7 @@
     '.woocommerce-form-login',
     '.woocommerce-form-register',
     '.woocommerce-EditAccountForm',
+    '.woocommerce-MyAccount-content form',
     '[class*=wishlist]',
     '#loginform',
     '#registerform',
@@ -65,7 +65,7 @@
     core.identify({ email: email, phone: phone })
   }
 
-  // Some form plugins replace the form on success, so the contact typed at submit is kept.
+  // Kept, as some plugins replace the form on success.
   let lastSubmittedContact = {}
 
   function lead(category, form, formId) {
@@ -78,13 +78,24 @@
     core.identify(contact)
   }
 
-  // Not deferred to idle: a submit may leave the page first. Body classes never exclude a form.
+  // Non-AJAX Gravity Forms and WPForms: Lead on submit, even if then rejected.
+  function leadOnReload(form) {
+    const page = form.querySelector('[name^=gform_target_page_number]')
+    if (form.closest('.gform_wrapper') && !form.querySelector('[name=gform_ajax]') && (!page || page.value === '0')) {
+      lead('gravity-forms', form, form.id.slice(6))
+    } else if (form.matches('.wpforms-form:not(.wpforms-ajax-form)')) {
+      lead('wpforms', form, form.getAttribute('data-formid'))
+    }
+  }
+
+  // Not on idle: a submit may leave the page. Body classes never exclude a form.
   function onSubmit(event) {
     const form = event.target
     if (!form.matches || form.querySelector('input[type=password]')) {
       return
     }
     lastSubmittedContact = readContact(form)
+    leadOnReload(form)
     const excludedBy = form.closest(NOT_NEWSLETTER_FORMS)
     if (excludedBy && excludedBy !== document.body) {
       return
@@ -118,7 +129,9 @@
       const value = function (name) {
         return fields[name] ? fields[name].value : ''
       }
-      subscribe('wisepops', value('email'), value('phone-dialcode') + value('phone-number'))
+      // A preset dial code alone is not a phone.
+      const number = value('phone-number')
+      subscribe('wisepops', value('email'), number ? value('phone-dialcode') + number : '')
     }))
   }
 

@@ -8,7 +8,7 @@ use Blotout\Cookie;
 final class CookieTest extends TestCase {
 
 	/** @dataProvider domains */
-	public function test_domain_is_the_parent_both_hosts_share( string $store, string $first_party, ?string $expected ): void {
+	public function test_domain_is_the_first_party_parent_when_the_store_is_under_it( string $store, string $first_party, ?string $expected ): void {
 		$this->assertSame( $expected, Cookie::domain_for( $store, $first_party ) );
 	}
 
@@ -34,17 +34,11 @@ final class CookieTest extends TestCase {
 			'ipv6'                 => array( '[::1]:8080', 'data.store.com', null ),
 			'localhost'            => array( 'localhost', 'data.store.com', null ),
 			'dot localhost'        => array( 'shop.localhost', 'data.localhost', null ),
-			'public suffix only'   => array( 'co.uk', 'data.co.uk', null ),
+			'two levels deep'      => array( 'www.store.com', 'data.eu.store.com', null ),
+			'bare top-level'       => array( 'store.com', 'data.com', null ),
 			'empty'                => array( '', 'data.store.com', null ),
 			'no first-party host'  => array( 'shop.store.com', '', null ),
 		);
-	}
-
-	public function test_unicode_and_punycode_hosts_compare_equal(): void {
-		if ( ! function_exists( 'idn_to_ascii' ) ) {
-			$this->markTestSkipped( 'intl not installed' );
-		}
-		$this->assertSame( '.xn--bcher-kva.de', Cookie::domain_for( 'shop.bücher.de', 'data.xn--bcher-kva.de' ) );
 	}
 
 	public function test_keeps_any_existing_id_shaped_value(): void {

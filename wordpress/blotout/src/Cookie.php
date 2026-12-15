@@ -12,97 +12,53 @@ namespace Blotout;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The cookie is host-only unless the store and the first-party host share a parent domain.
+ * The cookie is host-only unless the store is on the first-party host's parent domain.
  */
 final class Cookie {
 
 	const NAME    = 'truid';
 	const MAX_AGE = 34560000; // 400 days, the most browsers allow.
 
-	/** Second-level labels that are public suffixes under a two-letter country TLD (`co.uk`, `com.au`). */
-	const SECOND_LEVEL_SUFFIXES = array(
-		'ac',
-		'co',
-		'com',
-		'edu',
-		'firm',
-		'gen',
-		'go',
-		'gov',
-		'govt',
-		'ind',
-		'ltd',
-		'me',
-		'mil',
-		'ne',
-		'net',
-		'nom',
-		'or',
-		'org',
-		'plc',
-		'sch',
-		'web',
-	);
-
 	/**
-	 * The parent domain the store host and the first-party host share, as `.example.com`; null for a host-only cookie.
-	 * Shared labels, not a suffix list, so `jane.id.au` and `data.jane.id.au` share `.jane.id.au`.
+	 * The first-party host minus its first label, as `.example.com`, when the store host is that domain or under it;
+	 * null for a host-only cookie. A first-party host two levels below the store's domain also gets null.
 	 *
 	 * @param string $store_host       Host the request came to.
 	 * @param string $first_party_host The Qinto first-party host.
 	 */
 	public static function domain_for( string $store_host, string $first_party_host ): ?string {
-		$store_labels       = self::labels( $store_host );
-		$first_party_labels = self::labels( $first_party_host );
-		$shared_labels      = array();
-		// Walk both hosts from the right while their last labels match.
-		while ( $store_labels && $first_party_labels && end( $store_labels ) === end( $first_party_labels ) ) {
-			array_unshift( $shared_labels, array_pop( $store_labels ) );
-			array_pop( $first_party_labels );
-		}
-		// Sharing only a public suffix (`.com`, `.co.uk`) is not sharing a domain.
-		if ( count( $shared_labels ) <= self::suffix_length( $shared_labels ) ) {
+		$store       = self::host_name( $store_host );
+		$first_party = self::host_name( $first_party_host );
+		$dot         = null === $first_party ? false : strpos( $first_party, '.' );
+		if ( null === $store || false === $dot ) {
 			return null;
 		}
+		$parent = substr( $first_party, $dot + 1 );
+		// A bare top-level domain (`data.com` gives `com`) is never a cookie domain.
+		if ( false === strpos( $parent, '.' ) ) {
+			return null;
+		}
+		$under_parent = $store === $parent || substr( $store, -strlen( $parent ) - 1 ) === '.' . $parent;
 
-		return '.' . implode( '.', $shared_labels );
+		return $under_parent ? '.' . $parent : null;
 	}
 
 	/**
-	 * A host's labels, or null for localhost, IPs and empty hosts.
+	 * A host in lower case without port or trailing dot, or null for localhost, IPs and empty hosts.
 	 *
 	 * @param string $host Host, maybe with a port.
-	 * @return array<int,string>|null
 	 */
-	private static function labels( string $host ): ?array {
+	private static function host_name( string $host ): ?string {
 		$host = strtolower( trim( $host ) );
 		if ( '' === $host || '[' === $host[0] || self::is_ip( $host ) ) {
 			return null;
 		}
-		$without_port = (string) preg_replace( '/:\d+$/', '', $host );
-		$host         = Options::ascii( rtrim( $without_port, '.' ) );
-		if ( 'localhost' === $host || '.localhost' === substr( $host, -10 ) || self::is_ip( $host ) ) {
+		$host = rtrim( (string) preg_replace( '/:\d+$/', '', $host ), '.' );
+		if ( '' === $host || 'localhost' === $host || '.localhost' === substr( $host, -10 ) || self::is_ip( $host ) ) {
 			return null;
 		}
-		$labels = explode( '.', $host );
 
-		return in_array( '', $labels, true ) ? null : $labels;
-	}
-
-	/**
-	 * How many trailing labels are a public suffix: 2 for `co.uk` style, else 1. Only a guard against a shared bare suffix.
-	 *
-	 * @param array<int,string> $labels Labels.
-	 */
-	private static function suffix_length( array $labels ): int {
-		$count = count( $labels );
-		if ( $count < 2 ) {
-			return 1;
-		}
-		$is_country_code      = 2 === strlen( $labels[ $count - 1 ] );
-		$is_second_level_word = in_array( $labels[ $count - 2 ], self::SECOND_LEVEL_SUFFIXES, true );
-
-		return $is_country_code && $is_second_level_word ? 2 : 1;
+		return $host;
 	}
 
 	/**

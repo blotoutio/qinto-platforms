@@ -93,21 +93,6 @@ final class QueueTest extends TestCase {
 		$this->assertSame( array( 'new@example.com', 'wp:9' ), $this->meta[9][ Queue::IDENTITY_KEY ]['alias'] );
 	}
 
-	public function test_changing_your_own_email_queues_the_new_identity_only(): void {
-		Functions\when( 'get_userdata' )->justReturn( new \WP_User( 9, 'new@example.com' ) );
-		Functions\when( 'get_current_user_id' )->justReturn( 9 );
-		Identity::email_changed( 9, new \WP_User( 9, 'new@example.com' ) );
-		$this->assertSame( array(), $this->meta );
-
-		Identity::email_changed( 9, new \WP_User( 9, 'old@example.com' ) );
-		$this->assertSame( array( 'new@example.com', 'wp:9' ), $this->meta[9][ Queue::IDENTITY_KEY ]['alias'] );
-
-		$this->meta = array();
-		Functions\when( 'get_current_user_id' )->justReturn( 1 );
-		Identity::email_changed( 9, new \WP_User( 9, 'old@example.com' ) );
-		$this->assertSame( array(), $this->meta );
-	}
-
 	public function test_merge_prefers_later_traits_and_keeps_alias_order(): void {
 		$login = array( 'traits' => array( 'email' => 'a@x.co', 'city' => 'Lima' ), 'alias' => array( 'a@x.co', 'wp:1' ) );
 		$order = array( 'traits' => array( 'city' => 'Cusco' ), 'alias' => array( 'a@x.co' ) );

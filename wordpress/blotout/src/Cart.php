@@ -57,7 +57,12 @@ final class Cart {
 		}
 		Plugin::on( 'woocommerce_cart_emptied', array( $this, 'emptied' ) );
 		Plugin::on( 'woocommerce_add_to_cart_fragments', array( $this, 'fragments' ) );
-		Plugin::on( 'woocommerce_blocks_loaded', array( $this, 'store_api' ) );
+		// Fires inside `plugins_loaded`, so it may already be done when we register.
+		if ( did_action( 'woocommerce_blocks_loaded' ) ) {
+			$this->store_api();
+		} else {
+			Plugin::on( 'woocommerce_blocks_loaded', array( $this, 'store_api' ) );
+		}
 		Plugin::on( 'shutdown', array( $this, 'shutdown' ) );
 	}
 

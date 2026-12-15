@@ -3,7 +3,6 @@ declare( strict_types=1 );
 
 namespace Blotout\Tests;
 
-use Blotout\Cart;
 use Blotout\Queue;
 use Blotout\Rest\Sync;
 use Brain\Monkey\Functions;
@@ -13,14 +12,14 @@ final class SyncTest extends TestCase {
 	/** @var array<int,array> */
 	private $cookies = array();
 
-	/** @var bool */
-	private $loaded = false;
+	/** @var array<int,string> What /sync asked Woo to load. */
+	private $loaded = array();
 
 	protected function setUp(): void {
 		parent::setUp();
 		$this->configure( 'data.example.com' );
 		$this->cookies = array();
-		$this->loaded  = false;
+		$this->loaded  = array();
 		$_SERVER['HTTP_HOST'] = 'shop.example.com';
 		Functions\when( 'wp_validate_auth_cookie' )->justReturn( false );
 		Functions\when( 'wp_get_nocache_headers' )->justReturn( array( 'Cache-Control' => 'no-cache, must-revalidate, max-age=0, no-store, private' ) );
@@ -36,17 +35,31 @@ final class SyncTest extends TestCase {
 				return true;
 			}
 		);
+		$loaded = &$this->loaded;
 		Functions\when( 'wc_load_cart' )->alias(
-			function () {
-				$this->loaded = true;
+			static function () use ( &$loaded ) {
+				$loaded[] = 'cart';
+			}
+		);
+		Functions\when( 'WC' )->justReturn(
+			new class( $loaded, $this->session ) {
+				/** @var array<int,string> */
+				private $loaded;
+				/** @var object */
+				public $session;
+				public function __construct( array &$loaded, $session ) {
+					$this->loaded  = &$loaded;
+					$this->session = $session;
+				}
+				public function initialize_session(): void {
+					$this->loaded[] = 'session';
+				}
 			}
 		);
 	}
 
-	private function sync( ?Cart $cart = null, ?Queue $queue = null ): Sync {
-		$queue = $queue ?? new Queue();
-
-		return new Sync( $queue, $cart );
+	private function sync( ?Queue $queue = null ): Sync {
+		return new Sync( $queue ?? new Queue() );
 	}
 
 	public function same_origin_cases(): array {
@@ -143,25 +156,16 @@ final class SyncTest extends TestCase {
 		);
 		Queue::remember_identity( 42, array( 'traits' => array( 'email' => 'ana@example.com' ), 'alias' => array( 'ana@example.com', 'wp:42' ) ) );
 		$this->store_queue( array( array( 'id' => 'aaaa1111', 'name' => 'AddToCart', 'properties' => array() ) ) );
-		$queue = new Queue();
+		$response = $this->sync()->handle( new \WP_REST_Request( array( 'sec_fetch_site' => 'same-origin' ) ) );
 
-		$response = $this->sync( new Cart( $queue ), $queue )->handle( new \WP_REST_Request( array( 'sec_fetch_site' => 'same-origin' ) ) );
-
-		$this->assertTrue( $this->loaded );
 		$this->assertSame( 'AddToCart', $response->data['events'][0]['name'] );
 		$this->assertSame( array( 'ana@example.com', 'wp:42' ), $response->data['identify']['alias'] );
-		$this->assertSame( array( 42, 0 ), $users, 'signed in for the cart, then the request user is restored' );
+		$this->assertSame( array( 42, 0 ), $users, 'signed in for the session, then the request user is restored' );
 	}
 
-	public function test_a_guest_without_a_woo_session_never_loads_a_cart(): void {
-		$queue = new Queue();
-		$this->sync( new Cart( $queue ), $queue )->handle( new \WP_REST_Request( array( 'sec_fetch_site' => 'same-origin' ) ) );
-		$this->assertFalse( $this->loaded );
-
-		$_COOKIE['wp_woocommerce_session_abc'] = 'x';
-		$this->sync( new Cart( $queue ), $queue )->handle( new \WP_REST_Request( array( 'sec_fetch_site' => 'same-origin' ) ) );
-		unset( $_COOKIE['wp_woocommerce_session_abc'] );
-		$this->assertTrue( $this->loaded );
+	public function test_starts_only_the_woo_session_never_the_cart(): void {
+		$this->sync()->handle( new \WP_REST_Request( array( 'sec_fetch_site' => 'same-origin' ) ) );
+		$this->assertSame( array( 'session' ), $this->loaded );
 	}
 
 	public function test_origin_of_www_host_matches_when_home_is_apex(): void {
