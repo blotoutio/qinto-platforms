@@ -26,7 +26,7 @@
     "@vitest/coverage-v8": "catalog:",
     "happy-dom": "^20.0.0",
     "typescript": "catalog:",
-    "vite": "^7.1.5",
+    "vite": "^7.3.8",
     "vitest": "catalog:"
   }
 }
