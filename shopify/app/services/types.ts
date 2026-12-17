@@ -76,3 +76,5 @@ export type SiteSource = {
 }
 
 export type Connected = DashboardContext & { connection: QintoConnection; qinto: QintoAccount }
+
+export type KeepAliveResult = { refreshed: number; revoked: number }

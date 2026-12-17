@@ -7,6 +7,8 @@
   "main": "./workers/app.ts",
   "compatibility_date": "2026-11-20",
   "observability": { "enabled": true },
+  // Hourly Qinto grant keep-alive: app/services/grant-keep-alive.server.ts.
+  "triggers": { "crons": ["23 * * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
