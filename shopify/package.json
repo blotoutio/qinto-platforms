@@ -21,7 +21,7 @@
     "typecheck": "react-router typegen && tsc --noEmit",
     "cf-typegen": "wrangler types --strict-vars=false",
     "db:generate": "drizzle-kit generate",
-    "db:check": "drizzle-kit check",
+    "db:check": "node scripts/db-check.mjs",
     "db:migrate:local": "wrangler d1 migrations apply blotout-shopify --local --force",
     "db:migrate:sandbox": "wrangler d1 migrations apply blotout-shopify-sandbox --remote --env sandbox",
     "db:migrate:production": "wrangler d1 migrations apply blotout-shopify --remote --env production",
