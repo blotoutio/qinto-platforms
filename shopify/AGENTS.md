@@ -11,8 +11,9 @@ Keep them apart:
 - **The Shopify session token**: a short-lived JWT App Bridge hands the embedded app on every request.
   It proves *who is looking at the app right now*.
 - **The `session` row**: the store's offline Admin API access token, stored by
-  `@shopify/shopify-app-session-storage-drizzle`. It proves *the store installed us*. It expires and
-  the library refreshes it.
+  `@shopify/shopify-app-session-storage-drizzle` with both tokens encrypted under `TOKEN_KEK`
+  (`shopify/session-storage.ts`). It proves *the store installed us*. It expires and the library
+  refreshes it.
 - **The Blotout grant**: `qinto_connections`, the merchant's `qoa_`/`qor_` pair. It proves *a Blotout
   user authorized us for their teams*.
 

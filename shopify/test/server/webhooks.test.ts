@@ -1,13 +1,13 @@
 import { env } from 'cloudflare:workers'
+import { Session } from '@shopify/shopify-api'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { db } from '../../app/db/client'
 import { saveSelection } from '../../app/db/queries/shop'
-import { sessionTable } from '../../app/db/schema'
 import { storeConnection } from '../../app/qinto/connection-store'
 import { action as scopesUpdate } from '../../app/routes/webhooks.app.scopes_update'
 import { action as uninstalled } from '../../app/routes/webhooks.app.uninstalled'
 import { action as compliance } from '../../app/routes/webhooks.compliance'
+import shopify from '../../app/shopify.server'
 import type { FetchStub } from './helpers'
 import { json, resetDb, SHOP, SITE, stubFetch, TEAM } from './helpers'
 
@@ -57,9 +57,9 @@ const count = async (table: string): Promise<number> =>
   (await env.DB.prepare(`select count(*) as n from ${table}`).first<{ n: number }>())?.n ?? -1
 
 const seed = async () => {
-  await db
-    .insert(sessionTable)
-    .values({ id: `offline_${SHOP}`, shop: SHOP, state: '', isOnline: false, accessToken: 'shpat_x', scope: 'read_pixels' })
+  await shopify.sessionStorage?.storeSession(
+    new Session({ id: `offline_${SHOP}`, shop: SHOP, state: '', isOnline: false, accessToken: 'shpat_x', scope: 'read_pixels' })
+  )
   await storeConnection(SHOP, { accessToken: 'qoa', refreshToken: 'qor', expiresAt: new Date(Date.now() + 36e5) }, null)
   await saveSelection(SHOP, {
     teamId: TEAM,

@@ -6,6 +6,7 @@ import { DrizzleSessionStorageSQLite } from '@shopify/shopify-app-session-storag
 
 import { db } from './db/client'
 import { sessionTable } from './db/schema'
+import { encryptedSessionStorage } from './shopify/session-storage'
 
 const shopify = shopifyApp({
   apiKey: env.SHOPIFY_API_KEY,
@@ -14,7 +15,7 @@ const shopify = shopifyApp({
   scopes: env.SCOPES.split(','),
   appUrl: env.SHOPIFY_APP_URL,
   authPathPrefix: '/auth',
-  sessionStorage: new DrizzleSessionStorageSQLite(db, sessionTable),
+  sessionStorage: encryptedSessionStorage(new DrizzleSessionStorageSQLite(db, sessionTable)),
   distribution: AppDistribution.AppStore,
   future: { expiringOfflineAccessTokens: true }
 })
