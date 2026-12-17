@@ -288,6 +288,30 @@ final class PageTest extends TestCase {
 		$this->assertSame( array( 'blotout-core' ), $this->enqueued( $this->page() )['blotout-checkout'] );
 	}
 
+	/**
+	 * A WP Consent API plugin defines wp_has_consent for good, so this runs in its own process.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_core_loads_after_the_consent_script_only_when_it_waits_for_consent(): void {
+		Functions\when( 'wp_has_consent' )->justReturn( false );
+		$registered = true;
+		Functions\when( 'wp_script_is' )->alias(
+			function ( $handle, $status ) use ( &$registered ) {
+				return 'wp-consent-api' === $handle && 'registered' === $status && $registered;
+			}
+		);
+		$this->assertSame( array( 'wp-consent-api' ), $this->enqueued( $this->page( false ) )['blotout-core'] );
+
+		$registered = false;
+		$this->assertSame( array(), $this->enqueued( $this->page( false ) )['blotout-core'] );
+
+		$registered                       = true;
+		$this->options['blotout_consent'] = '0';
+		$this->assertSame( array(), $this->enqueued( $this->page( false ) )['blotout-core'] );
+	}
+
 	public function test_printed_data_escapes_html_in_json(): void {
 		$this->is['is_search'] = true;
 		Functions\when( 'get_search_query' )->justReturn( '</script><b>' );

@@ -53,15 +53,14 @@
     return { email: fieldValue(form, EMAIL_FIELDS), phone: fieldValue(form, PHONE_FIELDS) }
   }
 
-  // Once per email or phone in this tab.
+  // Subscribe once per email or phone; identify every time, as a later step can add the phone.
   function subscribe(source, email, phone) {
     if (!core.isEmail(email) && !phone) {
       return
     }
-    if (!core.markOnce(core.SESSION, 'blotout_seen', 's' + core.hashText(email || phone), 50)) {
-      return
+    if (core.markOnce(core.SESSION, 'blotout_seen', 's' + core.hashText(email || phone), 50)) {
+      core.track('Subscribe', { sourceId: source })
     }
-    core.track('Subscribe', { sourceId: source })
     core.identify({ email: email, phone: phone })
   }
 
@@ -78,13 +77,16 @@
     core.identify(contact)
   }
 
-  // Non-AJAX Gravity Forms and WPForms: Lead on submit, even if then rejected.
+  // Non-AJAX Gravity Forms and WPForms: Lead on submit, even if then rejected; once per form and contact.
   function leadOnReload(form) {
     const page = form.querySelector('[name^=gform_target_page_number]')
-    if (form.closest('.gform_wrapper') && !form.querySelector('[name=gform_ajax]') && (!page || page.value === '0')) {
-      lead('gravity-forms', form, form.id.slice(6))
-    } else if (form.matches('.wpforms-form:not(.wpforms-ajax-form)')) {
-      lead('wpforms', form, form.getAttribute('data-formid'))
+    const gravity = form.closest('.gform_wrapper') && !form.querySelector('[name=gform_ajax]') && (!page || page.value === '0')
+    if (!gravity && !form.matches('.wpforms-form:not(.wpforms-ajax-form)')) {
+      return
+    }
+    const formId = gravity ? form.id.slice(6) : form.getAttribute('data-formid')
+    if (core.markOnce(core.SESSION, 'blotout_seen', 'l' + core.hashText(formId + lastSubmittedContact.email + lastSubmittedContact.phone), 50)) {
+      lead(gravity ? 'gravity-forms' : 'wpforms', form, formId)
     }
   }
 

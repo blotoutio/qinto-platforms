@@ -37,15 +37,16 @@ final class Scripts {
 		$this->page = $page;
 	}
 
-	/** Hooks script loading, and the data late in the footer, once the page has queued its events. */
+	/** Hooks script loading after the WP Consent API's own, and the data late in the footer, once the page has queued its events. */
 	public function register(): void {
-		Plugin::on( 'wp_enqueue_scripts', array( $this, 'enqueue' ) );
+		Plugin::on( 'wp_enqueue_scripts', array( $this, 'enqueue' ), PHP_INT_MAX );
 		Plugin::on( 'wp_footer', array( $this, 'print_data' ), 1 );
 	}
 
-	/** Core, page and forms everywhere; cart with WooCommerce; checkout on a checkout with items. */
+	/** Core, page and forms everywhere; cart with WooCommerce; checkout on a checkout with items. Core runs after the consent script when it waits for consent. */
 	public function enqueue(): void {
-		self::enqueue_script( 'blotout-core', array() );
+		$waits = Snippet::waits_for_consent() && wp_script_is( 'wp-consent-api', 'registered' );
+		self::enqueue_script( 'blotout-core', $waits ? array( 'wp-consent-api' ) : array() );
 		self::enqueue_script( 'blotout-page', array( 'blotout-core' ) );
 		self::enqueue_script( 'blotout-forms', array( 'blotout-core' ) );
 		if ( $this->page->has_woocommerce() ) {

@@ -48,7 +48,7 @@ final class Snippet {
 	}
 
 	/** Whether the store waits for marketing consent behind a WP Consent API plugin. */
-	private static function waits_for_consent(): bool {
+	public static function waits_for_consent(): bool {
 		return Options::consent() && function_exists( 'wp_has_consent' );
 	}
 

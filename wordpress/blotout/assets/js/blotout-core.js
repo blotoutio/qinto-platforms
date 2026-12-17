@@ -143,6 +143,10 @@
         cleanTraits[key] = value
       }
     })
+    // Under 7 digits: half-typed, shared by many visitors.
+    if (String(cleanTraits.phone).replace(/\D/g, '').length < 7) {
+      delete cleanTraits.phone
+    }
     if (!cleanTraits.email && !cleanTraits.phone) {
       return
     }
@@ -212,10 +216,8 @@
   let started = false
 
   function marketingAllowed() {
-    if (typeof window.blotoutLoadQinto !== 'function' || typeof window.wp_has_consent !== 'function') {
-      return true
-    }
-    return window.wp_has_consent('marketing')
+    // Wrapped, but the consent script has not run yet: wait.
+    return typeof window.blotoutLoadQinto !== 'function' || (typeof window.wp_has_consent === 'function' && window.wp_has_consent('marketing'))
   }
 
   function runFeature(feature) {

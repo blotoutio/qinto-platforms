@@ -26,7 +26,7 @@ The wordpress.org plugin `blotout`. It sends WordPress and WooCommerce events to
 | `assets/js/blotout-checkout.js` | Checkout with items only. AddShippingInfo, AddPaymentInfo and checkout details. Data: `blotoutCheckout` |
 | `assets/js/blotout-admin.js`, `assets/css/blotout-admin.css` | The Blotout settings page only |
 
-The storefront scripts are plain JavaScript with no build step: edit them directly. Each one is deferred and loads after `blotout-core.js`, which hands out the shared helpers as `window.blotoutCore`. A size test keeps each under 3 KB gzipped and a store page under 7 KB.
+The storefront scripts are plain JavaScript with no build step: edit them directly. Each one is deferred and loads after `blotout-core.js`, which hands out the shared helpers as `window.blotoutCore`. A size test keeps each under 3 KB gzipped and a store page under 7.5 KB.
 
 ## Delivery
 
@@ -37,7 +37,7 @@ Events reach the browser on four paths, each deduped by event id in `sessionStor
 3. The Store API `extensions.blotout` for Blocks, followed by `/sync` to clear the queue.
 4. `/sync` when the `woocommerce_cart_hash` cookie moved or `truid` is missing.
 
-With "Wait for marketing consent" on and a WP Consent API plugin active, the loader is wrapped in `window.blotoutLoadQinto` and `blotout-core.js` runs it, and starts the other scripts, only after `wp_has_consent('marketing')`.
+With "Wait for marketing consent" on and a WP Consent API plugin active, the loader is wrapped in `window.blotoutLoadQinto` and `blotout-core.js` runs it, and starts the other scripts, only after `wp_has_consent('marketing')`. `blotout-core.js` then loads after the API's `wp-consent-api` script, and waits while `wp_has_consent` is missing.
 
 ## Checks
 

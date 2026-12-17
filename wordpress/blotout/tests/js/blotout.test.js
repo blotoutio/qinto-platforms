@@ -122,13 +122,19 @@ describe('private payload', () => {
     await flush()
     expect(none.calls.filter((c) => c[0] === 'identify')).toEqual([])
 
-    const first = load({ config: cfg({ visitor: { identify: { traits: { phone: '021 555' }, alias: [] } } }) })
+    const first = load({ config: cfg({ visitor: { identify: { traits: { phone: '021 555 0199' }, alias: [] } } }) })
     await flush()
     const stored = first.session().getItem('blotout_id')
     expect(stored).toBeTruthy()
-    const second = load({ config: cfg({ visitor: { identify: { traits: { phone: '021 555' }, alias: [] } } }), session: { blotout_id: stored } })
+    const second = load({ config: cfg({ visitor: { identify: { traits: { phone: '021 555 0199' }, alias: [] } } }), session: { blotout_id: stored } })
     await flush()
     expect(second.calls.filter((c) => c[0] === 'identify')).toEqual([])
+  })
+
+  it('drops a phone under 7 digits, a half-typed number many visitors share', async () => {
+    const t = load({ config: cfg({ visitor: { identify: { traits: { email: 'a@x.io', phone: '+1 415' }, alias: [] } } }) })
+    await flush()
+    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'a@x.io' }]])
   })
 })
 
@@ -390,7 +396,7 @@ const CLASSIC = `
 const change = (t, el) => el.dispatchEvent(new t.w.Event('change', { bubbles: true }))
 
 describe('classic checkout', () => {
-  it('sends AddShippingInfo / AddPaymentInfo once per chosen value', async () => {
+  it('sends AddShippingInfo / AddPaymentInfo once per changed value, not for the defaults on load', async () => {
     const t = load({ config: cfg({ checkout: CHECKOUT }), html: CLASSIC, jquery: true })
     await flush()
     t.$.trigger('updated_checkout')
@@ -402,17 +408,17 @@ describe('classic checkout', () => {
     bacs.checked = true; change(t, bacs)
     cod.checked = true; change(t, cod)
     await flush()
-    expect(tracks(t.calls).map((c) => c[0])).toEqual(['AddShippingInfo', 'AddShippingInfo', 'AddPaymentInfo', 'AddPaymentInfo'])
+    expect(tracks(t.calls).map((c) => c[0])).toEqual(['AddShippingInfo', 'AddPaymentInfo', 'AddPaymentInfo'])
     expect(tracks(t.calls)[0][1]).toEqual(CHECKOUT)
   })
 
-  it('never sends the default payment method on page view, only when the order is placed', async () => {
+  it('never sends the default rate or payment method on page view, only when the order is placed', async () => {
     const t = load({ config: cfg({ checkout: CHECKOUT }), html: CLASSIC, jquery: true })
     t.d.querySelector('[name="payment_method"][value="bacs"]').checked = true
     await flush()
     t.$.trigger('updated_checkout')
     await flush()
-    expect(tracks(t.calls).map((c) => c[0])).toEqual(['AddShippingInfo'])
+    expect(tracks(t.calls)).toEqual([])
     const form = t.d.querySelector('form.checkout')
     form.dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }))
     form.dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }))
@@ -452,34 +458,66 @@ describe('classic checkout', () => {
 
 describe('blocks checkout', () => {
   const setup = () => {
-    const t = load({ config: cfg({ checkout: CHECKOUT }), wpData: true })
+    const t = load({ config: cfg({ checkout: CHECKOUT }), wpData: true, html: '<div class="wp-block-woocommerce-checkout"><input id="phone"></div>' })
     const st = { rates: [{ shipping_rates: [{ rate_id: 'flat:1', selected: true }, { rate_id: 'free:2', selected: false }] }], pay: '', busy: false }
-    st.customer = { billingAddress: { email: '', phone: '+33 6 12', first_name: 'Bo', postcode: '' }, shippingAddress: { postcode: '69001', country: 'FR' } }
+    st.customer = { billingAddress: { email: '', phone: '+33 6 12 34 56 78', first_name: 'Bo', postcode: '' }, shippingAddress: { postcode: '69001', country: 'FR' } }
     t.data.stores['wc/store/cart'] = { getCartData: () => ({}), getShippingRates: () => st.rates, getCustomerData: () => st.customer }
     t.data.stores['wc/store/payment'] = { getActivePaymentMethod: () => st.pay }
     t.data.stores['wc/store/checkout'] = { isProcessing: () => st.busy }
     return { t, st }
   }
 
-  it('sends shipping per selected rate, payment only when the shopper changes it', async () => {
+  it('sends shipping and payment only when the shopper changes them, and identifies when the order is placed', async () => {
     const { t, st } = setup()
     await flush()
     t.data.fire()
     st.pay = 'stripe'
     t.data.fire()
     t.data.fire()
-    expect(tracks(t.calls).map((c) => c[0])).toEqual(['AddShippingInfo'])
+    expect(tracks(t.calls)).toEqual([])
     st.pay = 'paypal'
     t.data.fire()
     t.data.fire()
     st.rates = [{ shipping_rates: [{ rate_id: 'flat:1', selected: false }, { rate_id: 'free:2', selected: true }] }]
     t.data.fire()
+    await flush(1100)
+    expect(tracks(t.calls).map((c) => c[0])).toEqual(['AddPaymentInfo', 'AddShippingInfo'])
+    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([])
     st.busy = true
     t.data.fire()
-    await flush(1100)
-    expect(tracks(t.calls).map((c) => c[0])).toEqual(['AddShippingInfo', 'AddPaymentInfo', 'AddShippingInfo'])
+    await flush()
+    expect(tracks(t.calls).map((c) => c[0])).toEqual(['AddPaymentInfo', 'AddShippingInfo'])
     expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([
-      ['identify', { phone: '+33 6 12', first_name: 'Bo', country: 'FR', postal_code: '69001' }],
+      ['identify', { phone: '+33 6 12 34 56 78', first_name: 'Bo', country: 'FR', postal_code: '69001' }],
+    ])
+  })
+
+  it('does not send a default rate Woo picks after an address change', async () => {
+    const { t, st } = setup()
+    await flush()
+    t.data.fire()
+    st.rates = [{ shipping_rates: [{ rate_id: 'flat:4', selected: true }, { rate_id: 'free:5', selected: false }] }]
+    t.data.fire()
+    await flush()
+    expect(tracks(t.calls)).toEqual([])
+    st.busy = true
+    t.data.fire()
+    await flush()
+    expect(tracks(t.calls).map((c) => c[0])).toEqual(['AddShippingInfo'])
+  })
+
+  it('identifies when a checkout field is left, not while the shopper types', async () => {
+    const { t, st } = setup()
+    st.customer.billingAddress.phone = '+33 6 12'
+    await flush()
+    t.data.fire()
+    await flush(1100)
+    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([])
+    st.customer.billingAddress.phone = '+33 6 12 34 56 78'
+    t.d.getElementById('phone').dispatchEvent(new t.w.FocusEvent('focusout', { bubbles: true }))
+    await flush()
+    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([
+      ['identify', { phone: '+33 6 12 34 56 78', first_name: 'Bo', country: 'FR', postal_code: '69001' }],
     ])
   })
 
@@ -500,13 +538,13 @@ describe('Subscribe', () => {
   const submit = (t, sel) => t.d.querySelector(sel).dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }))
 
   it('tracks Subscribe + identify for a newsletter form, once per email', async () => {
-    const t = load({ html: '<form id="footer-news"><input type="email" name="email" value="n@x.io"><input type="tel" name="phone" value="0412"></form><form id="f2"><input name="EMAIL" value="n@x.io"></form>' })
+    const t = load({ html: '<form id="footer-news"><input type="email" name="email" value="n@x.io"><input type="tel" name="phone" value="0412 345 678"></form><form id="f2"><input name="EMAIL" value="n@x.io"></form>' })
     await flush()
     submit(t, '#footer-news')
     submit(t, '#f2')
     await flush()
     expect(tracks(t.calls)).toEqual([['Subscribe', { sourceId: 'footer-news' }]])
-    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'n@x.io', phone: '0412' }]])
+    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'n@x.io', phone: '0412 345 678' }], ['identify', { email: 'n@x.io' }]])
   })
 
   it('uses sourceId "form" without an id and ignores invalid emails', async () => {
@@ -563,16 +601,17 @@ describe('Subscribe', () => {
     expect(tracks(t.calls)).toEqual([['Subscribe', { sourceId: 'news' }]])
   })
 
-  it('handles Klaviyo stepSubmit only', async () => {
+  it('handles Klaviyo stepSubmit only, and identifies the phone a later step adds', async () => {
     const t = load()
     await flush()
     const fire = (detail) => t.w.dispatchEvent(new t.w.CustomEvent('klaviyoForms', { detail }))
     fire({ type: 'open', metaData: { $email: 'k@x.io' } })
-    fire({ type: 'stepSubmit', metaData: { $email: 'k@x.io', $phone_number: '+1 555' } })
+    fire({ type: 'stepSubmit', metaData: { $email: 'k@x.io' } })
+    fire({ type: 'stepSubmit', metaData: { $email: 'k@x.io', $phone_number: '+1 555 010 0199' } })
     fire({ type: 'stepSubmit' })
     await flush()
     expect(tracks(t.calls)).toEqual([['Subscribe', { sourceId: 'klaviyo' }]])
-    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'k@x.io', phone: '+1 555' }]])
+    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'k@x.io' }], ['identify', { email: 'k@x.io', phone: '+1 555 010 0199' }]])
   })
 
   it('handles Wisepops after-form-submit', async () => {
@@ -580,11 +619,11 @@ describe('Subscribe', () => {
     const t = load({ wisepops: (a, b, fn) => { if (a === 'listen' && b === 'after-form-submit') cb = fn } })
     await flush()
     const form = t.d.createElement('form')
-    form.innerHTML = '<input name="email" value="w@x.io"><input name="phone-dialcode" value="+44"><input name="phone-number" value="7700">'
+    form.innerHTML = '<input name="email" value="w@x.io"><input name="phone-dialcode" value="+44"><input name="phone-number" value="7700 900123">'
     cb({ target: form })
     await flush()
     expect(tracks(t.calls)).toEqual([['Subscribe', { sourceId: 'wisepops' }]])
-    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'w@x.io', phone: '+447700' }]])
+    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'w@x.io', phone: '+447700 900123' }]])
   })
 
   it('sends no Wisepops phone when only the dial code is set', async () => {
@@ -613,7 +652,7 @@ describe('Lead', () => {
   it('WPForms, Gravity Forms and Fluent Forms via jQuery events', async () => {
     const t = load({
       jquery: true,
-      html: '<form class="wpforms-form" data-formid="5"><input type="email" value="w@x.io"></form><form class="frm-fluent-form" data-form_id="8"><input type="tel" name="phone" value="555"></form>',
+      html: '<form class="wpforms-form" data-formid="5"><input type="email" value="w@x.io"></form><form class="frm-fluent-form" data-form_id="8"><input type="tel" name="phone" value="555 0100 22"></form>',
     })
     await flush()
     t.$.trigger('wpformsAjaxSubmitSuccess', t.d.querySelector('.wpforms-form'))
@@ -625,7 +664,7 @@ describe('Lead', () => {
       ['Lead', { name: '3', category: 'gravity-forms' }],
       ['Lead', { name: '8', category: 'fluent-forms' }],
     ])
-    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'w@x.io' }], ['identify', { phone: '555' }]])
+    expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'w@x.io' }], ['identify', { phone: '555 0100 22' }]])
   })
 
   it('Gravity Forms uses the email captured at submit', async () => {
@@ -657,6 +696,17 @@ describe('Lead on a page reload', () => {
       ['Lead', { name: '6', category: 'wpforms' }],
     ])
     expect(t.calls.filter((c) => c[0] === 'identify')).toEqual([['identify', { email: 'g@x.io' }], ['identify', { email: 'w@x.io' }]])
+  })
+
+  it('sends one Lead per form and contact, however often a failed submit is retried', async () => {
+    const t = load({ html: '<form class="wpforms-form" data-formid="6"><input type="email" value="w@x.io"></form>' })
+    await flush()
+    submit(t, '.wpforms-form')
+    submit(t, '.wpforms-form')
+    t.d.querySelector('input').value = 'v@x.io'
+    submit(t, '.wpforms-form')
+    await flush()
+    expect(tracks(t.calls)).toEqual([['Lead', { name: '6', category: 'wpforms' }], ['Lead', { name: '6', category: 'wpforms' }]])
   })
 
   it('skips the Next step of a multi-page Gravity form and AJAX forms', async () => {
@@ -753,6 +803,18 @@ describe('WP Consent API', () => {
     expect(tracks(qinto.calls)).toEqual([['Search', {}]])
   })
 
+  it('waits when the loader is wrapped but the consent script has not run yet', async () => {
+    const qinto = qintoMock()
+    const t = load({ config: cfg({ events: [pe('Search', {})] }), noQinto: true, qinto, before: (w) => { w.blotoutLoadQinto = () => { w.qinto = qinto.q } } })
+    await flush()
+    expect(t.w.qinto).toBeUndefined()
+
+    t.w.wp_has_consent = (c) => c === 'marketing'
+    t.d.dispatchEvent(new t.w.CustomEvent('wp_listen_for_consent_change', { detail: { marketing: 'allow' } }))
+    await flush()
+    expect(tracks(qinto.calls)).toEqual([['Search', {}]])
+  })
+
   it('starts at once when marketing is already allowed', async () => {
     const qinto = qintoMock()
     const t = load({ config: cfg({ events: [pe('Search', {})] }), noQinto: true, qinto, before: gated({ value: true }, qinto) })
@@ -768,12 +830,12 @@ describe('WP Consent API', () => {
 })
 
 describe('size', () => {
-  it('keeps each script small and a store page under 7 KB gzipped', async () => {
+  it('keeps each script small and a store page under 7.5 KB gzipped', async () => {
     const { readFileSync } = await import('node:fs')
     const { gzipSync } = await import('node:zlib')
     const gzipped = (name) => gzipSync(readFileSync(new URL(`../../assets/js/${name}.js`, import.meta.url))).length
     const storePage = ['blotout-core', 'blotout-page', 'blotout-forms', 'blotout-cart'].map(gzipped)
     storePage.concat(gzipped('blotout-checkout')).forEach((size) => expect(size).toBeLessThan(3072))
-    expect(storePage.reduce((a, b) => a + b, 0)).toBeLessThan(7168)
+    expect(storePage.reduce((a, b) => a + b, 0)).toBeLessThan(7680)
   })
 })

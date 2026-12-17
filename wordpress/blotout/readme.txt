@@ -26,7 +26,7 @@ Events sent, using Qinto's standard event names:
 
 Consent: when a consent plugin that uses the WP Consent API is active (for example Complianz, CookieYes or Blotout Consent), Blotout loads and sends nothing until the visitor allows marketing. This is on by default; you can turn it off on the Blotout page if consent is handled elsewhere, such as the consent app on your Blotout Platform site.
 
-The plugin is built to keep your store fast: small deferred scripts, each loaded only where it is needed (under 7 KB gzipped in all on a store page), no database writes on page views, and pages stay cacheable. Your site gets one small extra request on a visitor's first page and after a cart change, never on repeat views of an unchanged cart.
+The plugin is built to keep your store fast: small deferred scripts, each loaded only where it is needed (under 7.5 KB gzipped in all on a store page), no database writes on page views, and pages stay cacheable. Your site gets one small extra request on a visitor's first page and after a cart change, never on repeat views of an unchanged cart.
 
 == Installation ==
 
@@ -34,7 +34,7 @@ The plugin is built to keep your store fast: small deferred scripts, each loaded
 2. In the Blotout Platform, open your site and copy its first-party domain.
 3. Open Blotout in the WordPress admin menu, paste the domain and click Save Changes.
 4. Click Check connection to confirm the domain answers.
-5. In the Blotout Platform, open your site's Settings > Capturing data and enter `truid` under "Recover visitors with your own cookie". This lets Blotout recognise returning visitors by the plugin's cookie.
+5. In the Blotout Platform, open your site's Settings > Capturing data and enter `truid` under "Recover visitors with your own cookie". This lets Blotout recognise returning visitors by the plugin's cookie. Leave "Page load" off on that page: the plugin sends PageView itself, so turning it on counts each page twice.
 
 == Frequently Asked Questions ==
 

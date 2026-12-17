@@ -59,6 +59,9 @@ $blotout_events  = array(
 						<?php
 						/* translators: 1: truid, 2: Recover visitors with your own cookie */
 						printf( esc_html__( 'Then, in the Blotout Platform, open your site\'s Settings > Capturing data and enter %1$s under %2$s, so returning visitors are recognised.', 'blotout' ), '<code>truid</code>', '<em>' . esc_html__( 'Recover visitors with your own cookie', 'blotout' ) . '</em>' );
+						echo ' ';
+						/* translators: %s: Page load */
+						printf( esc_html__( 'Leave %s off on that page: the plugin sends PageView itself, so turning it on counts each page twice.', 'blotout' ), '<em>' . esc_html__( 'Page load', 'blotout' ) . '</em>' );
 						?>
 					</p>
 					<p><button type="button" class="button" id="blotout-check-button"><?php esc_html_e( 'Check connection', 'blotout' ); ?></button></p>
