@@ -1,0 +1,17 @@
+node_modules
+build/
+dist/
+.react-router/
+.shopify/
+.env
+.env.*
+!.env.*.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+shopify.app.toml
+.DS_Store
+*.log
+.wrangler/
+coverage/
+custom-pixel/

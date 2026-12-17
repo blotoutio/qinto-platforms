@@ -1,0 +1,51 @@
+name: 'Deploy Shopify app version'
+description: 'shopify app deploy: release the app config and every extension as one new app version'
+
+inputs:
+  type:
+    description: 'sandbox or production; selects shopify/shopify.app.<type>.toml'
+    required: true
+  release-name:
+    description: 'Release name, attached to the app version as its message'
+    required: true
+  app-automation-token:
+    description: 'Shopify app automation token for this app, from the Dev Dashboard'
+    required: true
+
+runs:
+  using: 'composite'
+
+  steps:
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        package_json_file: shopify/package.json
+
+    - name: Setup node
+      uses: actions/setup-node@v6
+      with:
+        node-version: 24
+        cache: pnpm
+        cache-dependency-path: shopify/pnpm-lock.yaml
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: shopify
+      run: pnpm install --frozen-lockfile
+
+    # --allow-updates never deletes: an extension missing here stays on the app instead of being
+    # removed with its store data. Deleting one is a deliberate run from a laptop with --allow-deletes.
+    - name: Deploy
+      shell: bash
+      working-directory: shopify
+      env:
+        TYPE: ${{ inputs.type }}
+        RELEASE_NAME: ${{ inputs.release-name }}
+        SHOPIFY_APP_AUTOMATION_TOKEN: ${{ inputs.app-automation-token }}
+        COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+      run: |
+        toml="shopify.app.${TYPE}.toml"
+        [ -n "$(sed -n 's/^client_id = "\(.*\)"$/\1/p' "$toml")" ] || { echo "::error::client_id is empty in $toml"; exit 1; }
+        [ -n "$SHOPIFY_APP_AUTOMATION_TOKEN" ] || { echo "::error::SHOPIFY_APP_AUTOMATION_TOKEN is not set in this GitHub environment"; exit 1; }
+        pnpm exec shopify app deploy --config "$TYPE" --allow-updates \
+          --message="$RELEASE_NAME" --source-control-url "$COMMIT_URL"
