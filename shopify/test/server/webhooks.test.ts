@@ -147,7 +147,7 @@ describe('webhooks', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const customer = { id: 1, email: 'ada@example.com', phone: '+15555550100' }
     const outcomes = [
-      () => json({ results: [{ status: 'ok' }, { status: 'failed', error: 'partly_deleted' }] }),
+      () => json({ results: [{ status: 'ok' }, { status: 'failed', error: 'not_found' }] }),
       () => json({ error: 'not_deployed' }, 409),
       () => json({ error: 'forbidden' }, 403)
     ]
@@ -158,9 +158,35 @@ describe('webhooks', () => {
     }
 
     expect(warn.mock.calls.map(([line]) => line)).toEqual([
-      'customers/redact wh-2: partly_deleted',
+      'customers/redact wh-2: not_found',
       'customers/redact wh-2: not_deployed',
       'customers/redact wh-2: forbidden'
+    ])
+    warn.mockRestore()
+  })
+
+  it('customers/redact fails when a value is left, so Shopify sends it again', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const customer = { id: 1, email: 'ada@example.com', phone: '+15555550100' }
+    const outcomes = [
+      () => json({ results: [{ status: 'ok' }, { status: 'failed', error: 'partly_deleted' }] }),
+      () =>
+        json({
+          results: [
+            { status: 'failed', error: 'not_found' },
+            { status: 'failed', error: 'worker_unreachable' }
+          ]
+        })
+    ]
+    for (const outcome of outcomes) {
+      stub?.restore()
+      stub = stubFetch({ [`POST ${DELETE_PATH}`]: outcome })
+      await expect(deliver(compliance, 'customers/redact', { customer }, { webhookId: 'wh-4' })).rejects.toThrow('retry')
+    }
+
+    expect(warn.mock.calls.map(([line]) => line)).toEqual([
+      'customers/redact wh-4: partly_deleted',
+      'customers/redact wh-4: not_found,worker_unreachable'
     ])
     warn.mockRestore()
   })

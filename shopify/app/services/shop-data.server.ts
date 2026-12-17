@@ -21,6 +21,8 @@ const isRetryable = (error: unknown): boolean =>
   error instanceof QintoOauthError ||
   (error instanceof QintoApiError && (error.status === 0 || error.status === 429 || error.status >= 500))
 
+const REFUSALS = new Set(['forbidden', 'not_found', 'not_deployed'])
+
 // Logs carry codes only: the values are the shopper's email and phone.
 export const redactCustomer = async (shop: string, reference: string, customer: RedactedCustomer): Promise<void> => {
   const values = [customer.email, customer.phone].filter((value): value is string => typeof value === 'string' && value !== '')
@@ -29,14 +31,12 @@ export const redactCustomer = async (shop: string, reference: string, customer: 
     return
   }
 
+  let failed: string[]
   try {
     const { accessToken } = await loadConnection(shop)
-    const failed = (await deleteVisitorData(accessToken, selection, values, reference)).flatMap((outcome) =>
+    failed = (await deleteVisitorData(accessToken, selection, values, reference)).flatMap((outcome) =>
       outcome.status === 'failed' ? [outcome.error] : []
     )
-    if (failed.length > 0) {
-      console.warn(`customers/redact ${reference}: ${failed.join(',')}`)
-    }
   } catch (error) {
     if (error instanceof QintoGrantRevokedError || error instanceof QintoNotConnectedError) {
       return
@@ -49,5 +49,15 @@ export const redactCustomer = async (shop: string, reference: string, customer: 
     if (isRetryable(error)) {
       throw error
     }
+    return
+  }
+
+  if (failed.length === 0) {
+    return
+  }
+  console.warn(`customers/redact ${reference}: ${failed.join(',')}`)
+  // A second run erases only what is left, so only a refusal of every value is final.
+  if (failed.some((code) => !REFUSALS.has(code))) {
+    throw new Error(`customers/redact ${reference}: retry`)
   }
 }
