@@ -47,4 +47,30 @@ describe('createClient', () => {
 
     await vi.waitFor(() => expect(calls.map(([name]) => name)).toEqual(['alias', 'identify']))
   })
+
+  it('waits for the consent reply, but not for any other reply', async () => {
+    const calls: string[] = []
+    const replies: Record<string, () => void> = {}
+    const method = (name: string) => () => {
+      calls.push(name)
+      return new Promise<void>((resolve) => {
+        replies[name] = resolve
+      })
+    }
+    const client = createClient({
+      track: method('track'),
+      identify: method('identify'),
+      alias: method('alias'),
+      consent: method('consent')
+    })
+
+    client.consent({ functional: false, analytics: true, marketing: true, salesOfData: true })
+    client.identify({ email: 'a@x.com' })
+    client.alias('a@x.com')
+    client.track('Purchase', {})
+
+    await vi.waitFor(() => expect(calls).toEqual(['consent']))
+    replies['consent']?.()
+    await vi.waitFor(() => expect(calls).toEqual(['consent', 'identify', 'alias', 'track']))
+  })
 })

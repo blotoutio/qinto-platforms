@@ -1,10 +1,17 @@
 import type { Qinto, QintoClient } from './types'
 
-// One chain: each call waits for the one before it, so consent lands first and customer details before their event.
+// Calls go out in call order. Only consent waits for its reply, so it lands before what it governs: q.js keeps send order on one socket.
 export const createClient = (qinto: Qinto): QintoClient => {
   let chain: Promise<unknown> = Promise.resolve()
   const send = (method: keyof Qinto, args: unknown[] | Promise<unknown[]>): void => {
-    chain = chain.then(async () => qinto[method](...(await args))).catch(() => undefined)
+    chain = chain
+      .then(async () => {
+        const reply = qinto[method](...(await args)).catch(() => undefined)
+        if (method === 'consent') {
+          await reply
+        }
+      })
+      .catch(() => undefined)
   }
 
   return {
